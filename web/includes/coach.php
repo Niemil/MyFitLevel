@@ -97,3 +97,95 @@ function coach_card(array $u): void
 </div>
 <?php
 }
+
+/* ================= "What should I train today?" (free, rule-based, from the member's own history) ================= */
+
+function train_groups(): array
+{
+    return ['push' => ['Push', ['Chest', 'Shoulders'], 'chest, shoulders and triceps'], 'pull' => ['Pull', ['Back', 'Arms'], 'back and biceps'], 'legs' => ['Legs', ['Legs', 'Core'], 'legs and core']];
+}
+
+/** Which of push, pull and legs is most due. Returns [key => ['days' => int|null, 'score' => float]] sorted best first. */
+function train_rank(int $uid): array
+{
+    $area = [];
+    foreach (muscle_areas() as $a => $regs) { foreach ($regs as $m) { $area[$m] = $a; } }
+    $last = [];
+    foreach (rows("SELECT e.subs s, COUNT(*) c, MAX(w.performed_at) d FROM workout_sets ws JOIN workouts w ON w.id = ws.workout_id JOIN exercises e ON e.id = ws.exercise_id
+        WHERE ws.user_id = ? AND ws.is_warmup = 0 AND e.subs <> '' AND w.performed_at >= ? GROUP BY e.subs", [$uid, date('Y-m-d', strtotime('-60 days'))]) as $r) {
+        $prim = explode(',', $r['s'])[0];
+        $a = $area[$prim] ?? null;
+        if ($a !== null && (int)$r['c'] >= 2 && (!isset($last[$a]) || $r['d'] > $last[$a])) { $last[$a] = $r['d']; }
+    }
+    $out = [];
+    foreach (train_groups() as $k => [$name, $areas]) {
+        $newest = null;
+        foreach ($areas as $a) { if (isset($last[$a]) && ($newest === null || $last[$a] > $newest)) { $newest = $last[$a]; } }
+        $days = $newest ? (int)floor((time() - strtotime((string)$newest)) / 86400) : null;
+        // trained in the last 2 days: needs rest, so it ranks low; never trained: ranks high but below something overdue
+        $score = $days === null ? 12.0 : ($days < 2 ? -5.0 + $days : (float)min($days, 14));
+        $out[$k] = ['days' => $days, 'score' => $score];
+    }
+    uasort($out, fn($a, $b) => $b['score'] <=> $a['score']);
+    return $out;
+}
+
+/** Exercises for a group: what the member already does (most used first), topped up from the library. */
+function train_items(int $uid, string $key): array
+{
+    $area = [];
+    foreach (muscle_areas() as $a => $regs) { foreach ($regs as $m) { $area[$m] = $a; } }
+    $g = train_groups()[$key];
+    $mus = ['push' => ['chest', 'shoulders', 'triceps'], 'pull' => ['lats', 'traps', 'lowback', 'biceps', 'forearms'], 'legs' => ['quads', 'hamstrings', 'glutes', 'calves', 'abs', 'obliques']][$key];
+    $want = fn(string $subs) => in_array(explode(',', $subs)[0], $mus, true);
+    $mine = rows("SELECT e.id, e.name, e.subs, COUNT(*) c FROM workout_sets ws JOIN workouts w ON w.id = ws.workout_id JOIN exercises e ON e.id = ws.exercise_id
+        WHERE ws.user_id = ? AND ws.is_warmup = 0 AND e.kind IN ('weight','bodyweight') AND e.active = 1 AND e.subs <> '' AND w.performed_at >= ? GROUP BY e.id, e.name, e.subs ORDER BY c DESC", [$uid, date('Y-m-d', strtotime('-90 days'))]);
+    $items = []; $perMuscle = [];
+    foreach ($mine as $r) {
+        if (!$want($r['subs'])) { continue; }
+        $pm = explode(',', $r['subs'])[0];
+        if (($perMuscle[$pm] ?? 0) >= 2) { continue; }
+        $perMuscle[$pm] = ($perMuscle[$pm] ?? 0) + 1;
+        $items[$r['id']] = ['id' => (int)$r['id'], 'name' => $r['name'], 'sets' => 3, 'reps' => '8-10'];
+        if (count($items) >= 6) { break; }
+    }
+    if (count($items) < 5) {
+        foreach (rows("SELECT e.id, e.name, e.subs, (SELECT COUNT(*) FROM workout_sets x WHERE x.exercise_id = e.id) c FROM exercises e WHERE e.active = 1 AND e.kind IN ('weight','bodyweight') AND e.subs <> '' ORDER BY c DESC LIMIT 400") as $r) {
+            if (isset($items[$r['id']]) || !$want($r['subs'])) { continue; }
+            $pm = explode(',', $r['subs'])[0];
+            if (($perMuscle[$pm] ?? 0) >= 2) { continue; }
+            $perMuscle[$pm] = ($perMuscle[$pm] ?? 0) + 1;
+            $items[$r['id']] = ['id' => (int)$r['id'], 'name' => $r['name'], 'sets' => 3, 'reps' => '8-10'];
+            if (count($items) >= 6) { break; }
+        }
+    }
+    return array_values($items);
+}
+
+function train_why(array $rank, string $key): string
+{
+    $g = train_groups()[$key];
+    $d = $rank[$key]['days'];
+    $t = $d === null ? 'You have not trained ' . $g[2] . ' lately.' : ($d === 0 ? 'You trained ' . $g[2] . ' today.' : ucfirst($g[2]) . ' last trained ' . $d . ' day' . ($d === 1 ? '' : 's') . ' ago.');
+    $rest = [];
+    foreach ($rank as $k => $r) {
+        if ($k !== $key && $r['days'] !== null && $r['days'] < 2) { $rest[] = strtolower(train_groups()[$k][2]) . ($r['days'] === 0 ? ' today' : ' yesterday'); }
+    }
+    return $t . ($rest ? ' You did ' . implode(' and ', $rest) . ', so those can rest.' : '');
+}
+
+/** One slim line on Today. */
+function train_card(array $u): void
+{
+    $uid = (int)$u['id'];
+    if ((int)val('SELECT COUNT(*) FROM workouts WHERE user_id = ?', [$uid]) < 3) { return; }
+    $rank = train_rank($uid);
+    $key = array_key_first($rank);
+    ?>
+<div class="card">
+  <b>Train today: <?= e(train_groups()[$key][0]) ?></b>
+  <p class="muted small" style="margin:.2rem 0 .6rem"><?= e(train_why($rank, $key)) ?></p>
+  <a class="btn small" href="<?= e(url('train')) ?>">See the workout</a>
+</div>
+<?php
+}

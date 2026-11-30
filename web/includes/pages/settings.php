@@ -50,7 +50,9 @@ if (is_post()) {
         prof_look_ensure();
         $mode = ($_POST['avatar_mode'] ?? 'photo') === 'hero' ? 'hero' : 'photo';
         $show = (array)($_POST['show'] ?? []);
-        $hide = array_values(array_filter(['team', 'title', 'founder', 'role'], fn($k) => !in_array($k, $show, true)));
+        $keys = ['team', 'title', 'founder', 'role'];
+        if (!empty($_POST['sup_shown'])) { $keys[] = 'supporter'; }
+        $hide = array_values(array_filter($keys, fn($k) => !in_array($k, $show, true)));
         q('UPDATE users SET avatar_mode = ?, hide_icons = ? WHERE id = ?', [$mode, implode(',', $hide), $uid]);
         flash('Saved. Your avatar and name icons are updated.');
     } elseif ($do === 'email') {
@@ -200,6 +202,10 @@ layout_header('Settings');
     <?php if ($isStaffU): ?>
     <label class="check"><input type="checkbox" name="show[]" value="role" <?= !in_array('role', $hidNow, true) ? 'checked' : '' ?>> Admin or moderator shield</label>
     <label class="check"><input type="checkbox" name="show[]" value="founder" <?= !in_array('founder', $hidNow, true) ? 'checked' : '' ?>> Founder crown (if you have it)</label>
+    <?php endif; ?>
+    <?php if (supporter_active($uid)): ?>
+    <input type="hidden" name="sup_shown" value="1">
+    <label class="check"><input type="checkbox" name="show[]" value="supporter" <?= !in_array('supporter', $hidNow, true) ? 'checked' : '' ?>> Supporter heart</label>
     <?php endif; ?>
     <p><button class="btn" type="submit">Save</button></p>
   </form>

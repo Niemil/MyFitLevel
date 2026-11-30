@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.88.1', '2026-11-30 21:10', 'New supporter heart', ['New A hollow gold and red heart with a little glint, drawn like the founder crown. Supporters can turn it on or off under Settings, Avatar and name icons.'], 'new'],
     ['3.88.0', '2026-11-30 22:45', 'A proper welcome when a friend invites you', ['New A link from a friend now opens a welcome page: who invited you, a short look at what the site offers and a button to join. The sign-up form clearly says who invited you.', 'Improve Email is now required when you sign up, and the invite reward for the person who invited you comes when you confirm it.', 'Improve The weight unit is pre-selected from your language and time zone.'], 'improve'],
     ['3.87.0', '2026-11-30 22:20', 'Choose your own AI extras', ['Improve The weekly recap, the monthly review and the short note after each workout are now off until you turn them on in Settings. A recap you switch on is made right away, then a new weekly one appears every Monday after 12:00 and a monthly one on the 1st after 12:00 (Swedish time).'], 'improve'],
     ['3.86.0', '2026-11-30 22:00', 'See and control your AI help', ['New Settings now shows how much of your daily and weekly AI help you have used, as percentages, and lets you turn AI help off or on for yourself. The same bars show on the plan page.'], 'new'],

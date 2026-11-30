@@ -88,10 +88,27 @@ function supporter_names(): array
     return $m;
 }
 
+/** Hollow gold-to-red heart with a glint, drawn like the founder crown (outline, 24 grid). */
+function supporter_heart_svg(): string
+{
+    static $n = 0;
+    $id = 'shg' . (++$n);
+    return '<svg class="ic sup-heart" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+        . '<defs><linearGradient id="' . $id . '" x1="0" y1="0" x2="0" y2="1">'
+        . '<stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff9d3d"/><stop offset="1" stop-color="#e5283c"/>'
+        . '</linearGradient></defs>'
+        . '<path d="M12 20.500C5.500 16 3 12.500 3 9A4.600 4.600 0 0 1 12 7.400 4.600 4.600 0 0 1 21 9c0 3.500-2.500 7-9 11.500z" fill="url(#' . $id . ')" fill-opacity=".14" stroke="url(#' . $id . ')" stroke-width="2" stroke-linejoin="round"/>'
+        . '<path class="sup-glint" d="M6 9.200A2.600 2.600 0 0 1 8.400 6.900" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>'
+        . '</svg>';
+}
+
 /** Small emblem next to a supporter's name. */
 function supporter_mark(string $username): string
 {
-    return isset(supporter_names()[$username]) ? '<span class="role supporter" title="Supporter of MyFitLevel">' . icon('heart') . '</span>' : '';
+    if (!isset(supporter_names()[$username]) || in_array('supporter', name_icons_hidden($username), true)) {
+        return '';
+    }
+    return '<span class="role supporter" title="Supporter of MyFitLevel">' . supporter_heart_svg() . '</span>';
 }
 
 /** How much more AI a supporter gets (limits are multiplied by this). */

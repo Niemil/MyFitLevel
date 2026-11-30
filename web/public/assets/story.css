@@ -133,7 +133,7 @@
 .gs .cap .st-k,.gs .cap p{animation:none!important}
 .gs .story-pin:before{content:"";position:absolute;inset:0;background:radial-gradient(45% 40% at 50% 45%,hsla(var(--hue,260),90%,62%,.22),transparent 70%);pointer-events:none}
 @media(min-width:860px){.gs .story-pin:before{background:radial-gradient(30% 45% at 72% 50%,hsla(var(--hue,260),90%,62%,.24),transparent 70%)}}
-.gs .story-steps .st{height:70vh}
+.gs .story-steps .st{height:56vh}
 .ai-band{display:block;overflow:hidden;white-space:nowrap;margin:0 calc(50% - 50vw) 26px;padding:0;font-size:clamp(2.4rem,9vw,5.5rem);font-weight:900;letter-spacing:-.04em;line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--line);user-select:none}
 .ai-band span{display:inline-block;will-change:transform}
 @media(prefers-reduced-motion:reduce){.gs .cap h2 .w>span{animation:none!important}}

@@ -103,7 +103,8 @@ if (is_post()) {
             $new = [
                 'key' => trim((string)($_POST['key'] ?? '')) !== '' ? trim((string)$_POST['key']) : $old['key'],
                 'model' => preg_match('/^[a-z0-9.\-]{3,60}$/', (string)($_POST['model'] ?? '')) ? (string)$_POST['model'] : 'claude-haiku-4-5',
-                'cap_kr' => max(0.5, min(500, (float)str_replace(',', '.', (string)($_POST['cap_kr'] ?? '5')))),
+                'cap_kr' => max(0.5, min(50, (float)str_replace(',', '.', (string)($_POST['cap_kr'] ?? '5')))),   // hard ceiling 50 kr a month
+                'member_kr' => max(0.1, min(10, (float)str_replace(',', '.', (string)($_POST['member_kr'] ?? '1')))),
                 'per_day' => max(1, min(20, (int)($_POST['per_day'] ?? 3))),
                 'on' => empty($_POST['on']) ? 0 : 1,
             ];
@@ -316,7 +317,8 @@ layout_header('Admin');
 </div>
 <?php ql_ensure_tables(); $fbNew = (int)val("SELECT COUNT(*) FROM feedback WHERE status = 'new'");
 $nav = [
-    'People' => [['users', 'Members', 'admin?tab=users'], ['feedback', 'Feedback' . ($fbNew ? ' (' . $fbNew . ')' : ''), 'admin?tab=feedback'], ['email', 'Email', 'admin?tab=email'], ['ai', 'AI helper', 'admin?tab=ai']],
+    'People' => [['users', 'Members', 'admin?tab=users'], ['feedback', 'Feedback' . ($fbNew ? ' (' . $fbNew . ')' : ''), 'admin?tab=feedback'], ['email', 'Email', 'admin?tab=email']],
+    'AI and costs' => [['ai', 'AI helper, limits and costs', 'admin?tab=ai']],
     'Content' => [['exercises', 'Exercises', 'admin?tab=exercises'], ['events', 'Events', 'admin?tab=events'], ['', 'Blog', 'blog/admin'], ['game', 'Game', 'admin?tab=game'], ['fito', 'Fitocracy data', 'admin?tab=fito']],
     'Insights' => [['stats', 'Traffic and visitors', 'admin?tab=stats&sub=traffic'], ['', 'Mentions on the web', 'admin/mentions'], ['', 'Site log', 'admin/logs']],
     'Site' => array_merge([['site', 'Settings', 'admin?tab=site'], ['tools', 'Tools', 'admin?tab=tools']], function_exists('calib_view') ? [['calib', 'Calibration', 'admin?tab=calib']] : []),
@@ -505,11 +507,35 @@ $nav = [
       <label>Monthly limit (kr) <input name="cap_kr" inputmode="decimal" value="<?= e((string)$ac['cap_kr']) ?>"></label>
       <label>Uses per member per day <input name="per_day" type="number" min="1" max="20" value="<?= (int)$ac['per_day'] ?>"></label>
     </div>
+    <label>Most one member can use per month (kr) <input name="member_kr" inputmode="decimal" value="<?= e((string)$ac['member_kr']) ?>"></label>
+    <p class="muted small" style="margin-top:0">The monthly limit can never be set above 50 kr. Raise the per-member amount as the site grows; lower it if one person uses too much.</p>
     <label class="check"><input type="checkbox" name="on" value="1" <?= !empty($ac['on']) ? 'checked' : '' ?>> AI features on</label>
     <button class="btn" type="submit">Save</button>
   </form>
   <form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="do" value="ai_test"><button class="btn ghost" type="submit">Test the key</button></form>
   <p class="small muted" style="margin-bottom:0">Estimated spend this month: <b><?= number_format(ai_spent(), 2) ?> kr</b> of <?= e((string)$ac['cap_kr']) ?> kr. When the limit is reached the helper rests until next month.</p>
+</div>
+<?php ai_usage_ensure();
+$since = date('Y-m-01');
+$byKind = rows('SELECT kind, COUNT(*) n, SUM(kr) kr FROM ai_usage WHERE created_at >= ? GROUP BY kind ORDER BY kr DESC', [$since]);
+$byUser = rows('SELECT a.user_id, u.username, COUNT(*) n, SUM(a.kr) kr, MAX(a.created_at) last FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id WHERE a.created_at >= ? GROUP BY a.user_id, u.username ORDER BY kr DESC LIMIT 25', [$since]);
+$byDay = rows('SELECT DATE(created_at) d, COUNT(*) n, SUM(kr) kr FROM ai_usage WHERE created_at >= ? GROUP BY d ORDER BY d DESC LIMIT 14', [date('Y-m-d', strtotime('-13 days'))]); ?>
+<div class="card">
+  <h3>Where the AI is used (this month, estimated)</h3>
+  <?php if (!$byKind): ?><p class="muted small">Nothing used yet.</p><?php else: ?>
+  <table class="tbl"><tr><th>Feature</th><th>Calls</th><th>Cost</th></tr>
+  <?php $kl = ['plan' => 'Weekly plan', 'today' => 'Workout ideas', 'workout' => 'Coach note', 'week' => 'Weekly recap', 'month' => 'Monthly review', 'coach' => 'Coach tip', 'other' => 'Other']; foreach ($byKind as $r): ?>
+    <tr><td><?= e($kl[$r['kind']] ?? $r['kind']) ?></td><td><?= (int)$r['n'] ?></td><td><?= number_format((float)$r['kr'], 2) ?> kr</td></tr><?php endforeach; ?></table>
+  <?php endif; ?>
+</div>
+<div class="card">
+  <h3>Cost per member (top 25)</h3>
+  <?php if (!$byUser): ?><p class="muted small">Nothing used yet.</p><?php else: ?>
+  <table class="tbl"><tr><th>Member</th><th>Calls</th><th>Cost</th><th>Last used</th></tr>
+  <?php foreach ($byUser as $r): ?><tr><td><?= $r['username'] ? '<a href="' . e(url('u/' . $r['username'])) . '">' . e($r['username']) . '</a>' : 'system' ?></td><td><?= (int)$r['n'] ?></td><td><?= number_format((float)$r['kr'], 2) ?> kr<?= (float)$r['kr'] >= (float)$ac['member_kr'] ? ' (at limit)' : '' ?></td><td><?= e(rel_time((string)$r['last'])) ?></td></tr><?php endforeach; ?></table>
+  <?php endif; ?>
+  <h4 style="margin-top:1rem">Last 14 days</h4>
+  <?php foreach ($byDay as $r): ?><p class="small" style="margin:.1rem 0"><?= e($r['d']) ?>: <?= (int)$r['n'] ?> calls, <?= number_format((float)$r['kr'], 2) ?> kr</p><?php endforeach; ?>
 </div>
 <?php elseif ($tab === 'email'):
     $mc = mail_conf(); $ct = (string)setting('cron_token', ''); ?>

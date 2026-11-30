@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 function ai_conf(): array
 {
-    $d = ['url' => 'https://api.anthropic.com/v1/messages', 'key' => '', 'model' => 'claude-haiku-4-5', 'cap_kr' => 5.0, 'per_day' => 3, 'on' => 1];
+    $d = ['url' => 'https://api.anthropic.com/v1/messages', 'key' => '', 'model' => 'claude-haiku-4-5', 'cap_kr' => 5.0, 'member_kr' => 1.0, 'per_day' => 3, 'on' => 1];
     $f = APP_ROOT . '/config/ai.json';
     if (is_file($f)) {
         $j = json_decode((string)file_get_contents($f), true);
@@ -52,6 +52,35 @@ function ai_add_spend(float $kr): void
     set_setting('ai_spent', date('Y-m') . '|' . round(ai_spent() + $kr, 4));
 }
 
+/* ---- who used the AI and what it roughly cost (admin only, never shown to members) ---- */
+function ai_usage_ensure(): void
+{
+    static $done = false;
+    if ($done || setting('ai_usage_ok') === '1') { $done = true; return; }
+    $done = true;
+    q("CREATE TABLE IF NOT EXISTS ai_usage (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL DEFAULT 0,
+        kind VARCHAR(16) NOT NULL,
+        kr DECIMAL(8,4) NOT NULL,
+        created_at DATETIME NOT NULL,
+        KEY idx_user (user_id, created_at), KEY idx_time (created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    set_setting('ai_usage_ok', '1');
+}
+
+/** Tells the next ai_call() which member and feature it is for (for the usage log and the per-member limit). */
+function ai_ctx(int $uid, string $kind): void
+{
+    $GLOBALS['AI_CTX'] = [$uid, $kind];
+}
+
+function ai_member_spent(int $uid): float
+{
+    ai_usage_ensure();
+    return (float)val('SELECT COALESCE(SUM(kr),0) FROM ai_usage WHERE user_id = ? AND created_at >= ?', [$uid, date('Y-m-01')]);
+}
+
 /** One call. Returns ['ok' => bool, 'text' => string, 'error' => string]. */
 function ai_call(string $system, string $user, int $maxTokens = 900): array
 {
@@ -64,6 +93,10 @@ function ai_call(string $system, string $user, int $maxTokens = 900): array
     }
     if (!function_exists('curl_init')) {
         return ['ok' => false, 'text' => '', 'error' => 'The server cannot reach the AI service.'];
+    }
+    [$ctxUid, $ctxKind] = $GLOBALS['AI_CTX'] ?? [0, 'other'];
+    if ($ctxUid > 0 && ai_member_spent((int)$ctxUid) >= (float)$c['member_kr']) {
+        return ['ok' => false, 'text' => '', 'error' => 'You have used your AI help for this month. It resets next month.'];
     }
     $ch = curl_init((string)$c['url']);
     curl_setopt_array($ch, [
@@ -87,7 +120,10 @@ function ai_call(string $system, string $user, int $maxTokens = 900): array
     $in = (int)($j['usage']['input_tokens'] ?? 0);
     $out = (int)($j['usage']['output_tokens'] ?? 0);
     // Haiku-class pricing, rounded up on purpose: $1 per million in, $5 per million out, about 11 kr per dollar.
-    ai_add_spend(($in * 1 + $out * 5) / 1e6 * 11 * 1.2);
+    $cost = ($in * 1 + $out * 5) / 1e6 * 11 * 1.2;
+    ai_add_spend($cost);
+    ai_usage_ensure();
+    q('INSERT INTO ai_usage (user_id, kind, kr, created_at) VALUES (?,?,?,?)', [(int)$ctxUid, mb_substr((string)$ctxKind, 0, 16), round($cost, 4), now()]);
     $text = '';
     foreach ((array)($j['content'] ?? []) as $b) {
         if (($b['type'] ?? '') === 'text') {
@@ -103,6 +139,7 @@ function ai_call(string $system, string $user, int $maxTokens = 900): array
  */
 function ai_plan(array $u, string $goal, int $days, int $minutes, string $gear, string $notes): array
 {
+    ai_ctx((int)$u['id'], 'plan');
     $ex = rows("SELECT id, name, equipment FROM exercises WHERE active = 1 AND kind IN ('weight','bodyweight') ORDER BY name");
     $list = [];
     foreach ($ex as $r) {
@@ -111,7 +148,13 @@ function ai_plan(array $u, string $goal, int $days, int $minutes, string $gear, 
     $sys = "You write safe, sensible gym workout plans. Reply with JSON only, no prose, in this shape: "
          . '{"title":"short name","days":[{"name":"Day name","items":[{"id":123,"sets":3,"reps":"8-10"}]}],"tip":"one short sentence"}. '
          . "Use ONLY exercise ids from the list the user gives. 4 to 7 exercises per day. Beginner-friendly unless told otherwise. No medical advice.";
-    $usr = "Goal: $goal\nDays per week: $days\nMinutes per session: $minutes\nEquipment: $gear\nNotes: $notes\n\nExercises (id:name):\n" . implode("\n", $list);
+    $hist = [];
+    foreach (coach_recent_lifts((int)$u['id'], 10) as $l) {
+        $hist[] = $l['name'] . ': best recent set ' . round($l['kg'], 1) . ' kg x ' . $l['reps'] . ', ' . $l['sessions'] . ' sessions in 6 weeks';
+    }
+    $usr = "Goal: $goal\nDays per week: $days\nMinutes per session: $minutes\nEquipment: $gear\nNotes: $notes\n"
+         . ($hist ? "What this member has actually been lifting lately (build the plan around these, same movements first, sensible progression):\n" . implode("\n", $hist) . "\n" : '')
+         . "\nExercises (id:name):\n" . implode("\n", $list);
     $r = ai_call($sys, $usr, 1400);
     if (!$r['ok']) {
         return $r;
@@ -175,6 +218,7 @@ function ai_note(int $uid, string $kind, string $ref, string $system, string $fa
         return '';
     }
     rate_hit('ainote:' . $kind . ':' . $uid);
+    ai_ctx($uid, $kind);
     $r = ai_call($system, $facts, $maxTokens);
     if (!$r['ok'] || $r['text'] === '') {
         return '';
@@ -240,28 +284,38 @@ function ai_week_note(array $u): string
     $facts = "Last week: {$st['n']} workouts, {$st['sets']} sets, {$st['pts']} points, $prs personal records. The week before: {$prev['n']} workouts, {$prev['pts']} points."
         . ($stuck ? "\nThe lift \"$stuck\" has not gone up in about a month." : '');
     return ai_note($uid, 'week', date('o-\WW', $mon),
-        AI_VOICE . 'Write a short recap of last week in max 60 words, 2 to 3 sentences. Compare with the week before if useful. ' . ($stuck ? 'End with one practical tip for the stuck lift (for example a lighter deload week, one more or fewer reps, or smaller weight jumps).' : 'End with one encouraging goal for this week.'),
-        $facts, 170, 3);
+        AI_VOICE . 'Write a short recap of last week in max 40 words, 2 sentences. Compare with the week before if useful. ' . ($stuck ? 'End with one practical tip for the stuck lift (for example a lighter deload week, one more or fewer reps, or smaller weight jumps).' : 'End with one encouraging goal for this week.'),
+        $facts, 120, 3);
+}
+
+/** A compact AI card: first sentence visible, the rest on tap. */
+function ai_text_card(string $title, string $t): void
+{
+    $parts = preg_split('/(?<=[.!?])\s+/', $t, 2);
+    $first = (string)$parts[0];
+    $rest = (string)($parts[1] ?? '');
+    ?>
+<div class="card aicard">
+  <?php if ($rest !== ''): ?>
+  <details><summary><b><?= e($title) ?></b> <span class="muted"><?= e($first) ?></span></summary><p style="margin:.4rem 0 0"><?= e($rest) ?></p></details>
+  <?php else: ?><b><?= e($title) ?></b> <span class="muted"><?= e($first) ?></span><?php endif; ?>
+</div>
+<?php
 }
 
 function ai_week_card(array $u): void
 {
     $t = ai_week_note($u);
-    if ($t === '') {
-        return;
+    if ($t !== '') {
+        ai_text_card('Your week', $t);
     }
-    ?>
-<div class="card aicard">
-  <b>Your week</b>
-  <p style="margin:.3rem 0 0"><?= e($t) ?></p>
-</div>
-<?php
 }
 
 
 /** Three alternative single workouts for what the member asked for today. */
 function ai_day_options(array $u, string $want, int $minutes): array
 {
+    ai_ctx((int)$u['id'], 'today');
     $ex = rows("SELECT id, name FROM exercises WHERE active = 1 AND kind IN ('weight','bodyweight') ORDER BY name");
     $list = array_map(fn($r) => $r['id'] . ':' . $r['name'], $ex);
     $recent = array_column(rows('SELECT DISTINCT e.name FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.user_id = ? ORDER BY s.id DESC LIMIT 12', [(int)$u['id']]), 'name');
@@ -317,22 +371,16 @@ function ai_month_note(array $u): string
     $goal = (string)($u['goal'] ?? '');
     $facts = "Last 30 days: {$st['n']} workouts, {$st['sets']} sets, $prs personal records.\nSets per body area: " . implode('; ', $areas) . '.' . ($goal !== '' ? "\nTheir stated goal: $goal." : '');
     return ai_note($uid, 'month', date('Y-m'),
-        AI_VOICE . 'Act as an experienced personal trainer reviewing the member\'s month in max 90 words. Mention what went well, point out any body area that is clearly behind the others (if any) and give one concrete suggestion for the next month. If the goal is fat loss you may mention that tracking food and fasting at snakediet.org can help, but only in one short clause.',
+        AI_VOICE . 'Act as an experienced personal trainer reviewing the member\'s month in max 55 words. Mention what went well, point out any body area that is clearly behind the others (if any) and give one concrete suggestion for the next month. If the goal is fat loss you may mention that tracking food and fasting at snakediet.org can help, but only in one short clause.',
         $facts, 230, 2);
 }
 
 function ai_month_card(array $u): void
 {
     $t = ai_month_note($u);
-    if ($t === '') {
-        return;
+    if ($t !== '') {
+        ai_text_card('Your month', $t);
     }
-    ?>
-<div class="card aicard">
-  <b>Your month</b>
-  <p style="margin:.3rem 0 0"><?= e($t) ?></p>
-</div>
-<?php
 }
 
 /** A calm pointer to snakediet.org for members who want to lose weight. */

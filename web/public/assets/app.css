@@ -1263,3 +1263,10 @@ html.fx-calm .f-aura,.nomotion .f-aura{animation:none}
 .eventchip .evbody{padding:0 12px 10px;border-top:1px solid var(--line);padding-top:8px}
 .eventchip[open] .evt{white-space:normal}
 .itemvis{margin:14px 0 6px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+
+/* coach and compact AI cards */
+.aicard details summary{cursor:pointer;list-style:none}.aicard details summary::-webkit-details-marker{display:none}
+.coachcard .coachline,.coachline{display:flex;flex-direction:column;gap:1px;padding:7px 0;border-bottom:1px solid var(--line)}
+.coachline:last-of-type{border-bottom:0}
+.coachline small{color:var(--muted)}
+.coachcard a.small{display:inline-block;margin-top:6px}

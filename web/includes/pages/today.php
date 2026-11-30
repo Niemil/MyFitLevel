@@ -26,6 +26,7 @@ layout_header('Today', 'today');
     </div>
   </div>
 </section>
-<?php verify_banner($u); bw_reminder_card($u); routine_next_card($u); ai_week_card($u); ai_month_card($u); snake_card($u); game_today_card($u); fito_coach_card($u); onboard_card($u); week_card($u); game_feed_card($u); game_boss_arena($u); game_steps_bar($u); today_card($u); ?>
+<?php verify_banner($u); bw_reminder_card($u); routine_next_card($u); coach_card($u);
+ai_week_card($u); ai_month_card($u); snake_card($u); game_today_card($u); fito_coach_card($u); onboard_card($u); week_card($u); game_feed_card($u); game_boss_arena($u); game_steps_bar($u); today_card($u); ?>
 <p class="center"><a class="btn ghost" href="<?= e(url('feed')) ?>">Open the community feed</a></p>
 <?php layout_footer(); ?>

@@ -61,7 +61,7 @@ function visibility_sql(?array $viewer, string $a = 'us'): array
  * $mode: 'everyone' | 'following' | 'user' (then $userId; the caller has already checked visibility).
  * Returns ['items' => [['type'=>'workout'|'post', 'time'=>..., 'row'=>...]], 'more' => bool]
  */
-function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?int $userId = null): array
+function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?int $userId = null, string $show = 'all'): array
 {
     $vid = $viewer ? (int)$viewer['id'] : 0;
     // conditions on the member (alias us) shared by every kind of feed item
@@ -97,6 +97,9 @@ function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?
                 'l.created_at', 'l.boss_id', "l.boss_id, DATE(l.created_at), l.user_id, b.name, b.boss_key, b.team_id, $ugrp", 'MAX(l.created_at)'];
         }
     }
+    if ($show === 'workouts') { $kinds = array_intersect_key($kinds, ['workout' => 1]); }
+    elseif ($show === 'posts') { $kinds = array_intersect_key($kinds, ['post' => 1]); }
+    elseif ($show === 'rewards') { $kinds = array_intersect_key($kinds, ['quest' => 1, 'badge' => 1, 'loot' => 1, 'boss' => 1, 'steps' => 1]); }
     $got = [];
     foreach ($kinds as $type => $def) {
         [$sql, $tcol, $idcol] = $def;
@@ -112,8 +115,8 @@ function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?
         }
         $got[$type] = rows($sql . ' WHERE ' . implode(' AND ', $cond) . ($grp ? " GROUP BY $grp" : '') . " ORDER BY $ord DESC LIMIT $lim", $par);
     }
-    $got['workout'] = attach_workout_data($got['workout'], $vid);
-    $got['post'] = attach_post_data($got['post'], $vid);
+    $got['workout'] = attach_workout_data($got['workout'] ?? [], $vid);
+    $got['post'] = attach_post_data($got['post'] ?? [], $vid);
     // Achievements, quests and drops that came from a workout shown here are folded into that workout.
     $used = [];
     foreach ($got['workout'] as $w0) {
@@ -244,7 +247,7 @@ function workout_compact(array $w, ?array $viewer): void
     <div class="pts"><b>+<?= number_format((int)$w['points']) ?></b><small>pts</small></div>
   </div>
   <?php if ($shown): ?><div class="wc-ex muted small"><?= e(implode(' · ', $shown)) ?><?= $nEx > 3 ? ' · +' . ($nEx - 3) . ' more' : '' ?></div><?php endif; ?>
-  <?php $wl = workout_links_html($w, true); if ($wl !== ''): ?><span class="wlcompact"><?= str_replace(['<a ', '</a>'], ['<span ', '</span>'], $wl) ?></span><?php endif; ?>
+  <?php $wl = !empty($viewer['rewards_inline']) ? workout_links_html($w, true) : ''; if ($wl !== ''): ?><span class="wlcompact"><?= str_replace(['<a ', '</a>'], ['<span ', '</span>'], $wl) ?></span><?php endif; ?>
 </a>
 <?php
 }
@@ -258,7 +261,9 @@ function render_feed_item(array $it, ?array $viewer, bool $compactWorkouts = fal
         case 'steps':
         case 'boss':
         case 'loot': activity_card($it, $viewer); break;
-        default: $compactWorkouts ? workout_compact($it['row'], $viewer) : workout_card($it['row'], $viewer);
+        default:
+            $compactWorkouts ? workout_compact($it['row'], $viewer) : workout_card($it['row'], $viewer);
+            if (empty($viewer['rewards_inline'])) { workout_thread($it['row'], $viewer); }
     }
 }
 

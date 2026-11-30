@@ -4,11 +4,13 @@ declare(strict_types=1);
 $u = require_login();
 $uid = (int)$u['id'];
 $followsAny = (int)val('SELECT COUNT(*) FROM follows WHERE follower_id = ?', [$uid]) > 0;
-$tab = $_GET['tab'] ?? ($followsAny ? 'following' : 'everyone');
+$tab = $_GET['tab'] ?? 'everyone';
 $tab = $tab === 'following' ? 'following' : 'everyone';
 $before = isset($_GET['before']) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', (string)$_GET['before']) ? (string)$_GET['before'] : null;
 $per = 15;
-$feed = feed_items($u, $tab, $before, $per);
+$show = in_array($_GET['show'] ?? '', ['workouts', 'posts', 'rewards'], true) ? (string)$_GET['show'] : 'all';
+$qs = fn(array $x) => http_build_query(array_filter($x + ['tab' => $tab, 'show' => $show], fn($v) => $v !== '' && $v !== 'all'));
+$feed = feed_items($u, $tab, $before, $per, null, $show);
 $list = $feed['items'];
 $more = $feed['more'];
 $nextBefore = $list ? end($list)['time'] : null;
@@ -28,12 +30,17 @@ layout_header('Feed', 'feed');
 <div class="cols">
 <section class="main">
   <div class="tabs">
-    <a class="<?= $tab === 'following' ? 'on' : '' ?>" href="<?= e(url('feed?tab=following')) ?>">Following</a>
-    <a class="<?= $tab === 'everyone' ? 'on' : '' ?>" href="<?= e(url('feed?tab=everyone')) ?>">Everyone</a>
+    <a class="<?= $tab === 'following' ? 'on' : '' ?>" href="<?= e(url('feed?' . $qs(['tab' => 'following']))) ?>">Following</a>
+    <a class="<?= $tab === 'everyone' ? 'on' : '' ?>" href="<?= e(url('feed?' . $qs(['tab' => 'everyone']))) ?>">Everyone</a>
+  </div>
+  <div class="feedfilter" role="group" aria-label="Show">
+    <?php foreach (['all' => 'All', 'workouts' => 'Workouts', 'posts' => 'Posts', 'rewards' => 'Achievements'] as $k => $lab): ?>
+      <a class="<?= $show === $k ? 'on' : '' ?>" href="<?= e(url('feed?' . $qs(['show' => $k]))) ?>"><?= e($lab) ?></a>
+    <?php endforeach; ?>
   </div>
 
   <?php if (!$before) { verify_banner($u); } ?>
-  <?php if (!$before) { post_composer($u, 'feed?tab=' . $tab); } ?>
+  <?php if (!$before) { post_composer($u, 'feed?' . $qs([])); } ?>
 
   <?php if (!$list): ?>
     <div class="card center">
@@ -46,10 +53,10 @@ layout_header('Feed', 'feed');
   <?php render_feed_items($list, $u); ?>
 
   <?php if ($more && $nextBefore): ?>
-    <p class="center"><a class="btn ghost" href="<?= e(url('feed?tab=' . $tab . '&before=' . urlencode($nextBefore))) ?>">Older</a></p>
+    <p class="center"><a class="btn ghost" href="<?= e(url('feed?' . $qs(['before' => $nextBefore]))) ?>">Older</a></p>
   <?php endif; ?>
   <?php if ($before): ?>
-    <p class="center"><a href="<?= e(url('feed?tab=' . $tab)) ?>">← Newest</a></p>
+    <p class="center"><a href="<?= e(url('feed?' . $qs([]))) ?>">← Newest</a></p>
   <?php endif; ?>
 </section>
 

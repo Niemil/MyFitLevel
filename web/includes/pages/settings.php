@@ -53,7 +53,7 @@ if (is_post()) {
         $keys = ['team', 'title', 'founder', 'role'];
         if (!empty($_POST['sup_shown'])) { $keys[] = 'supporter'; }
         $hide = array_values(array_filter($keys, fn($k) => !in_array($k, $show, true)));
-        q('UPDATE users SET avatar_mode = ?, hide_icons = ? WHERE id = ?', [$mode, implode(',', $hide), $uid]);
+        q('UPDATE users SET avatar_mode = ?, hide_icons = ?, rewards_inline = ? WHERE id = ?', [$mode, implode(',', $hide), !empty($_POST['rewards_inline']) ? 1 : 0, $uid]);
         flash('Saved. Your avatar and name icons are updated.');
     } elseif ($do === 'email') {
         $email = clean_text((string)($_POST['email'] ?? ''), 190);
@@ -196,6 +196,8 @@ layout_header('Settings');
     <p class="muted small" style="margin-top:0">Your avatar shows next to your name in the feed, comments and rankings.</p>
     <label class="check"><input type="radio" name="avatar_mode" value="photo" <?= ($u['avatar_mode'] ?? 'photo') !== 'hero' ? 'checked' : '' ?>> My profile photo</label>
     <label class="check"><input type="radio" name="avatar_mode" value="hero" <?= ($u['avatar_mode'] ?? 'photo') === 'hero' ? 'checked' : '' ?>> My hero (dressed in your gear)</label>
+    <p class="muted small" style="margin:12px 0 4px">Workouts in the feed</p>
+    <label class="check"><input type="checkbox" name="rewards_inline" value="1" <?= !empty($u['rewards_inline']) ? 'checked' : '' ?>> Show achievements, quests and boss hits inside the workout card (instead of as lines under it)</label>
     <p class="muted small" style="margin:12px 0 4px">Icons next to my name</p>
     <label class="check"><input type="checkbox" name="show[]" value="team" <?= !in_array('team', $hidNow, true) ? 'checked' : '' ?>> Team badge</label>
     <label class="check"><input type="checkbox" name="show[]" value="title" <?= !in_array('title', $hidNow, true) ? 'checked' : '' ?>> Trophy for a season title</label>

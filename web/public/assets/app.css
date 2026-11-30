@@ -1324,3 +1324,11 @@ a.wl:hover{border-color:var(--accent)}
 .wlinks.compact{margin:.4rem 0 0;padding-top:.4rem}
 .wlinks.compact .wlhead{display:none}
 .wlcompact{display:block}
+
+.evthread{position:relative;margin:-6px 0 14px 22px;padding-left:14px;border-left:2px solid color-mix(in srgb,var(--accent,#6a5cff) 55%,transparent)}
+.evthread .thhead{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:2px 0 4px}
+.evthread>.eventchip{position:relative;margin-top:6px}
+.evthread>.eventchip::before{content:"";position:absolute;left:-16px;top:20px;width:14px;border-top:2px solid color-mix(in srgb,var(--accent,#6a5cff) 55%,transparent)}
+.feedfilter{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 .8rem}
+.feedfilter a{padding:6px 12px;border-radius:9px;border:1px solid var(--line);color:var(--muted);font-size:.88rem;text-decoration:none}
+.feedfilter a.on{background:var(--card2);color:var(--text);border-color:var(--accent,#6a5cff)}

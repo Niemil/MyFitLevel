@@ -443,6 +443,21 @@ function workout_links_html(array $w, bool $compact = false): string
     return $h === '' ? '' : '<div class="wlinks' . ($compact ? ' compact' : '') . '"><span class="wlhead">From this workout</span>' . $h . '</div>';
 }
 
+/** Rewards as their own rows under the workout (with Props and Comments), joined to it by a line. */
+function workout_thread(array $w, ?array $viewer): void
+{
+    $rows = array_values(array_filter($w['links'] ?? [], fn($l) => $l['type'] !== 'boss'));
+    if (!$rows) { return; }
+    $order = ['badge' => 0, 'quest' => 1, 'loot' => 2];
+    usort($rows, fn($a, $b) => ($order[$a['type']] ?? 9) <=> ($order[$b['type']] ?? 9));
+    echo '<div class="evthread"><div class="thhead">From this workout</div>';
+    foreach ($rows as $l) {
+        $r = $l['row'] + ['username' => $w['username'], 'display_name' => $w['display_name'] ?? null, 'avatar_token' => $w['avatar_token'] ?? null, 'level' => $w['level'] ?? 1];
+        event_row($l['type'], $r, (string)($r['t'] ?? $w['created_at']), $viewer);
+    }
+    echo '</div>';
+}
+
 function workout_card(array $w, ?array $viewer, bool $full = false): void
 {
     $unit = $viewer['unit'] ?? 'kg';
@@ -504,7 +519,7 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
   <?php endforeach; ?>
   </div>
   <?php if ($fold): ?></details><?php endif; ?>
-  <?= workout_links_html($w) ?>
+  <?= ($full || !empty($viewer['rewards_inline'])) ? workout_links_html($w) : '' ?>
   <footer class="wfoot">
     <?php if ($viewer): ?>
     <form method="post" action="<?= e(url('act/props')) ?>" data-ajax class="inl">

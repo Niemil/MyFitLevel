@@ -13,12 +13,15 @@ function is_staff(?array $u): bool
 function prof_look_ensure(): void
 {
     static $done = false;
-    if ($done || setting('prof_look_ok') === '1') { $done = true; return; }
+    if ($done || setting('prof_look_ok2') === '1') { $done = true; return; }
     $done = true;
     if (!row("SHOW COLUMNS FROM users LIKE 'avatar_mode'")) {
         q("ALTER TABLE users ADD COLUMN avatar_mode VARCHAR(6) NOT NULL DEFAULT 'photo', ADD COLUMN hide_icons VARCHAR(60) NOT NULL DEFAULT ''");
     }
-    set_setting('prof_look_ok', '1');
+    if (!row("SHOW COLUMNS FROM users LIKE 'rewards_inline'")) {
+        q("ALTER TABLE users ADD COLUMN rewards_inline TINYINT(1) NOT NULL DEFAULT 0");
+    }
+    set_setting('prof_look_ok2', '1');
 }
 
 /** Bodyweight reminder columns: when the weight was last updated and how many weeks until we ask again (0 = off). */

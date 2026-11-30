@@ -9,7 +9,7 @@ declare(strict_types=1);
 function supporter_ensure(): void
 {
     static $done = false;
-    if ($done || setting('supporter_ok2') === '1') { $done = true; return; }
+    if ($done || setting('supporter_ok3') === '1') { $done = true; return; }
     $done = true;
     try {
         $has = fn(string $c) => (int)val("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?", [$c]);
@@ -26,7 +26,10 @@ function supporter_ensure(): void
         if (!$has('ref_due')) {
             q('ALTER TABLE users ADD COLUMN ref_due DATETIME NULL, ADD KEY idx_ref_due (ref_due)');
         }
-        set_setting('supporter_ok2', '1');
+        if (!$has('reg_ip')) {
+            q('ALTER TABLE users ADD COLUMN reg_ip CHAR(16) NULL');
+        }
+        set_setting('supporter_ok3', '1');
     } catch (Throwable $e) {
         error_log('supporter_ensure: ' . $e->getMessage());
         $done = false;
@@ -142,12 +145,56 @@ function referral_give(int $referrer, int $days, string $why): bool
     return true;
 }
 
-/** Called right after someone signs up through a link. */
+/** A short one-way fingerprint of the connection, only used to notice sign-ups from the same place. */
+function supporter_ip_hash(): string
+{
+    $salt = (string)setting('ip_salt', '');
+    if ($salt === '') {
+        $salt = bin2hex(random_bytes(16));
+        set_setting('ip_salt', $salt);
+    }
+    return substr(hash_hmac('sha256', client_ip(), $salt), 0, 16);
+}
+
+/** Remembers where an account was created from (hash only). */
+function supporter_reg_ip_store(int $uid): void
+{
+    supporter_ensure();
+    q('UPDATE users SET reg_ip = ? WHERE id = ?', [supporter_ip_hash(), $uid]);
+}
+
+/**
+ * Someone joined because of $referrer (through the link, or by naming them afterwards).
+ * If both accounts were made from the same connection the 30 days at once are skipped; they can still earn the
+ * activity days later, so a partner or flatmate is not shut out.
+ */
 function referral_signup(int $newUid, int $referrer): void
 {
     supporter_ensure();
     q('UPDATE users SET ref_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + REF_SIGNUP_DAYS * 86400), $newUid]);
+    $a = (string)val('SELECT reg_ip FROM users WHERE id = ?', [$newUid]);
+    $b = (string)val('SELECT reg_ip FROM users WHERE id = ?', [$referrer]);
+    if ($a !== '' && $a === $b) {
+        return;
+    }
     referral_give($referrer, REF_SIGNUP_DAYS, 'Someone joined through your link. You got ' . REF_SIGNUP_DAYS . ' supporter days.');
+}
+
+/** A member names who invited them after signing up. Returns an error text, or '' when it worked. */
+function referral_claim(array $u, string $name): string
+{
+    $uid = (int)$u['id'];
+    if (!empty($u['referred_by'])) { return 'You have already named who invited you.'; }
+    if (strtotime((string)$u['created_at']) < time() - 14 * 86400) { return 'This can only be done during your first two weeks.'; }
+    if (!rate_ok('refclaim:' . $uid, 5, 86400)) { return 'Too many tries today.'; }
+    rate_hit('refclaim:' . $uid);
+    $r = row('SELECT id, referred_by, created_at, is_banned FROM users WHERE username = ?', [trim($name)]);
+    if (!$r || $r['is_banned'] || (int)$r['id'] === $uid) { return 'Could not find that member.'; }
+    if (strtotime((string)$r['created_at']) >= strtotime((string)$u['created_at']) || (int)$r['referred_by'] === $uid) { return 'That member cannot be your inviter.'; }
+    $n = q('UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL', [(int)$r['id'], $uid])->rowCount();
+    if ($n < 1) { return 'You have already named who invited you.'; }
+    referral_signup($uid, (int)$r['id']);
+    return '';
 }
 
 /** Pays the 15-day extensions that are due (at most once an hour, a few at a time). */

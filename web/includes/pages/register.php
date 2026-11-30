@@ -7,7 +7,10 @@ if (me()) {
 $open = setting('registration', '1') === '1';
 $error = '';
 $f = ['username' => '', 'email' => ''];
-$refName = clean_text((string)($_GET['ref'] ?? $_POST['ref'] ?? ''), 30);
+$refName = clean_text((string)($_GET['ref'] ?? $_POST['ref'] ?? $_COOKIE['fitref'] ?? ''), 30);
+if (!empty($_GET['ref']) && !headers_sent()) {
+    setcookie('fitref', $refName, ['expires' => time() + 14 * 86400, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']), 'httponly' => true, 'samesite' => 'Lax']);
+}
 $refUser = $refName !== '' ? row('SELECT id, username FROM users WHERE username = ? AND is_banned = 0', [$refName]) : null;
 
 if (is_post() && $open) {
@@ -40,6 +43,7 @@ if (is_post() && $open) {
         q('INSERT INTO users (username, email, password_hash, unit, created_at, referred_by, timezone) VALUES (?,?,?,?,?,?,?)',
           [$f['username'], $f['email'] ?: null, password_hash($pass, PASSWORD_DEFAULT), $unit, now(), $refUser['id'] ?? null, valid_tz($tzIn) ? $tzIn : null]);
         $id = (int)db()->lastInsertId();
+        supporter_reg_ip_store($id);
         if (!empty($refUser['id']) && (int)$refUser['id'] !== $id) {
             referral_signup($id, (int)$refUser['id']);
         }

@@ -12,8 +12,8 @@ if (is_post()) {
     $do = (string)($_POST['do'] ?? '');
     $key = (string)($_POST['item'] ?? '');
     $w = game_wallet($uid);
-    if ($do === 'buy' && isset($cat[$key]) && $cat[$key][5] > 0 && fa_staff_only($key) && !is_staff($u)) {
-        flash('That one is for the team only.', 'err');
+    if ($do === 'buy' && isset($cat[$key]) && $cat[$key][5] > 0 && fa_locked_for($u, $key)) {
+        flash(fa_supporter_only($key) ? 'That one is for supporters. See the Supporter page to find out how to become one.' : 'That one is for the team only.', 'err');
     } elseif ($do === 'buy' && isset($cat[$key]) && $cat[$key][5] > 0) {
         $cost = game_price_for($u, $key, $cat) < 0 ? 0 : (int)$cat[$key][5];
         $own = (int)val('SELECT COUNT(*) FROM game_items WHERE user_id = ? AND item = ?', [$uid, $key]);
@@ -27,11 +27,13 @@ if (is_post()) {
             flash('Not enough coins yet. Keep training!', 'err');
         } else {
             if ($cost > 0) { game_coins_add($uid, -$cost, 'shop', $cat[$key][0]); }
-            game_give_item($uid, $key, $cost > 0 ? 'shop' : 'staff');
+            game_give_item($uid, $key, $cost > 0 ? 'shop' : (fa_supporter_only($key) && !is_staff($u) ? 'supporter' : 'staff'));
             flash('Bought ' . trim($cat[$key][1] . ' ' . $cat[$key][0]) . '.');
         }
     } elseif ($do === 'equip' && isset($cat[$key])) {
-        if ((int)$u['level'] < game_item_req($key)) {
+        if (fa_locked_for($u, $key)) {
+            flash('That one is for supporters right now.', 'err');
+        } elseif ((int)$u['level'] < game_item_req($key)) {
             flash('You need level ' . game_item_req($key) . ' to wear that.', 'err');
         } elseif (($me = game_item_muscle_error($uid, $key)) !== null) {
             flash($me, 'err');
@@ -46,7 +48,7 @@ if (is_post()) {
         // wardrobe: buy whatever is missing (and affordable, and allowed) from the tried-on list, then wear it all
         $bought = 0; $worn = 0; $skipped = [];
         foreach (array_slice(array_unique(array_filter(explode(',', (string)($_POST['keys'] ?? '')))), 0, 12) as $k) {
-            if (!isset($cat[$k]) || (fa_staff_only($k) && !is_staff($u))) { continue; }
+            if (!isset($cat[$k]) || fa_locked_for($u, $k)) { continue; }
             $has = (int)val('SELECT COUNT(*) FROM game_items WHERE user_id = ? AND item = ?', [$uid, $k]);
             if (!$has) {
                 $w = game_wallet($uid);
@@ -56,7 +58,7 @@ if (is_post()) {
                     continue;
                 }
                 if ($cost > 0) { game_coins_add($uid, -$cost, 'shop', $cat[$k][0]); }
-                game_give_item($uid, $k, $cost > 0 ? 'shop' : 'staff');
+                game_give_item($uid, $k, $cost > 0 ? 'shop' : (fa_supporter_only($k) && !is_staff($u) ? 'supporter' : 'staff'));
                 $bought++;
             } elseif ((int)$u['level'] < game_item_req($k) || game_item_muscle_error($uid, $k) !== null) {
                 $skipped[] = $cat[$k][0];

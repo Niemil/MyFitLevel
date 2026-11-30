@@ -903,6 +903,9 @@ function game_gear(int $uid): array
         if (!isset($cat[$r['item']])) {
             continue;
         }
+        if (fa_supporter_only($r['item']) && !supporter_active($uid) && !is_staff(row('SELECT is_admin, is_mod FROM users WHERE id = ?', [$uid]))) {
+            continue;
+        }
         [$n, $ic, $slot, $d, $c] = $cat[$r['item']];
         $out['dmg'] += $d;
         $out['coin'] += $c;
@@ -1893,7 +1896,10 @@ function game_admin_view(): void
 function game_price_for(array $u, string $key, array $cat): int
 {
     $p = (int)($cat[$key][5] ?? 0);
-    return ($p > 0 && is_staff($u) && str_starts_with((string)$cat[$key][2], 'look_')) ? -1 : $p;
+    if ($p > 0 && str_starts_with((string)$cat[$key][2], 'look_') && (is_staff($u) || (fa_supporter_only($key) && supporter_active((int)$u['id'])))) {
+        return -1;
+    }
+    return $p;
 }
 
 /** A member's hero as a picture. Looks are cached for the request. */

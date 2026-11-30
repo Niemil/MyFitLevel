@@ -40,7 +40,8 @@ foreach ($tryKeys as $k) {
     $i = $cat[$k];
     $row = row('SELECT equipped FROM game_items WHERE user_id = ? AND item = ?', [$uid, $k]);
     $why = '';
-    if ((int)$u['level'] < game_item_req($k)) { $why = 'needs level ' . game_item_req($k); }
+    if (fa_locked_for($u, $k)) { $why = fa_supporter_only($k) ? 'for supporters' : 'team only'; }
+    elseif ((int)$u['level'] < game_item_req($k)) { $why = 'needs level ' . game_item_req($k); }
     elseif (($me = game_item_muscle_error($uid, $k)) !== null) { $why = 'needs ' . game_item_muscle_text($k); }
     if ($row && (int)$row['equipped']) { $plan[$k] = ['worn', '']; }
     elseif ($row) { $plan[$k] = $why === '' ? ['wear', ''] : ['blocked', $why]; if ($why === '') { $doKeys[] = $k; } }
@@ -66,7 +67,9 @@ $tile = function (string $k) use ($cat, $owned, $w, $u, $uid, $tryUrl, $try, $s)
     $has = isset($owned[$k]);
     $req = game_item_req($k);
     $mt = game_item_muscle_text($k);
-    $locked = (int)$u['level'] < $req || game_item_muscle_error($uid, $k) !== null;
+    $supLocked = fa_supporter_only($k) && fa_locked_for($u, $k);
+    $free = $price > 0 && game_price_for($u, $k, $cat) < 0;
+    $locked = $supLocked || (int)$u['level'] < $req || game_item_muscle_error($uid, $k) !== null;
     $trying = in_array($k, $try, true);
     ?>
     <form method="post" action="<?= e(url('shop')) ?>" class="gitem<?= $has && $owned[$k] ? ' on' : '' ?><?= $trying ? ' on' : '' ?>"><?= csrf_field() ?>
@@ -77,8 +80,8 @@ $tile = function (string $k) use ($cat, $owned, $w, $u, $uid, $tryUrl, $try, $s)
       <?php if ($has): ?>
         <?php if ($owned[$k]): ?><input type="hidden" name="do" value="unequip"><button class="btn ghost small" type="submit">Worn, take off</button>
         <?php else: ?><input type="hidden" name="do" value="equip"><button class="btn small" type="submit" <?= $locked ? 'disabled' : '' ?>>Wear</button><?php endif; ?>
-      <?php elseif ($price > 0): ?><input type="hidden" name="do" value="buy"><button class="btn small" type="submit" <?= (int)$w['coins'] < $price || $locked ? 'disabled' : '' ?>>🪙 <?= $price ?></button>
-        <?php if ($locked): ?><small class="muted">Locked, but you can still try it on</small><?php endif; ?>
+      <?php elseif ($price > 0): ?><input type="hidden" name="do" value="buy"><button class="btn small" type="submit" <?= (!$free && (int)$w['coins'] < $price) || $locked ? 'disabled' : '' ?>><?= $supLocked ? 'Supporters' : ($free ? 'Free' : '🪙 ' . $price) ?></button>
+        <?php if ($locked): ?><small class="muted"><?= $supLocked ? 'Free for supporters, you can still try it on' : 'Locked, but you can still try it on' ?></small><?php endif; ?>
       <?php endif; ?>
     </form>
     <?php
@@ -101,7 +104,7 @@ layout_header('Wardrobe', 'me');
         <b>Please confirm</b>
         <?php foreach ($plan as $k => [$st, $why]): ?>
           <div class="wd-line <?= e($st) ?>"><span><?= e($cat[$k][0]) ?></span><em><?php
-            echo $st === 'buy' ? (game_price_for($u, $k, $cat) < 0 ? 'free for staff' : 'buy for ' . number_format((int)$cat[$k][5]) . ' coins') : ($st === 'wear' ? 'you own it, will wear' : ($st === 'worn' ? 'already worn' : 'will NOT be bought: ' . e($why)));
+            echo $st === 'buy' ? (game_price_for($u, $k, $cat) < 0 ? (fa_supporter_only($k) ? 'free for supporters' : 'free for staff') : 'buy for ' . number_format((int)$cat[$k][5]) . ' coins') : ($st === 'wear' ? 'you own it, will wear' : ($st === 'worn' ? 'already worn' : 'will NOT be bought: ' . e($why)));
           ?></em></div>
         <?php endforeach; ?>
         <p class="small" style="margin:6px 0"><?= $buyCost > 0 ? 'Total <b>' . number_format($buyCost) . ' coins</b>. You have ' . number_format((int)$w['coins']) . ', ' . number_format($left) . ' left after.' : 'Nothing to pay.' ?></p>
@@ -126,15 +129,16 @@ layout_header('Wardrobe', 'me');
     foreach (fa_look_sets() as $sid => $sd) {
         $ks = fa_set_keys($sid);
         $team = fa_staff_only($ks[0]);
+        $sup = fa_supporter_only($ks[0]);
         if ($team && !is_staff($u)) { continue; }
-        $tot = 0; foreach ($ks as $kk) { if (isset($cat[$kk])) { $tot += $team ? 0 : (int)$cat[$kk][5]; } }
-        $setList[] = [$sd[0], $ks, $tot, $team];
+        $tot = 0; foreach ($ks as $kk) { if (isset($cat[$kk])) { $tot += ($team || $sup) ? 0 : (int)$cat[$kk][5]; } }
+        $setList[] = [$sd[0], $ks, $tot, $team, $sup];
     }
-    usort($setList, fn($a, $b) => [$b[3], $a[2]] <=> [$a[3], $b[2]]);
-    foreach ($setList as [$sn, $ks, $tot, $team]): ?>
+    usort($setList, fn($a, $b) => [$b[3], $b[4], $a[2]] <=> [$a[3], $a[4], $b[2]]);
+    foreach ($setList as [$sn, $ks, $tot, $team, $sup]): $supOk = !$sup || !fa_locked_for($u, $ks[0]); ?>
       <div class="wd-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line,#ffffff14)">
-        <span><b><?= e($sn) ?></b><?= $team ? ' <span class="muted small">team only</span>' : '' ?></span>
-        <span class="small"><?= $team ? 'free' : number_format($tot) . ' coins' ?> <a class="btn ghost small" href="<?= e(url('wardrobe?s=' . $s . '&t=' . implode(',', $ks))) ?>">Try</a> <a class="btn small" href="<?= e(url('wardrobe?s=' . $s . '&t=' . implode(',', $ks) . '&review=1')) ?>"><?= $team ? 'Wear' : 'Buy' ?></a></span>
+        <span><b><?= e($sn) ?></b><?= $team ? ' <span class="muted small">team only</span>' : ($sup ? ' <span class="muted small">supporter</span>' : '') ?></span>
+        <span class="small"><?= ($team || ($sup && $supOk)) ? 'free' : ($sup ? 'supporters' : number_format($tot) . ' coins') ?> <a class="btn ghost small" href="<?= e(url('wardrobe?s=' . $s . '&t=' . implode(',', $ks))) ?>">Try</a><?php if ($supOk): ?> <a class="btn small" href="<?= e(url('wardrobe?s=' . $s . '&t=' . implode(',', $ks) . '&review=1')) ?>"><?= ($team || $sup) ? 'Wear' : 'Buy' ?></a><?php endif; ?></span>
       </div>
     <?php endforeach; ?>
     </div>
@@ -144,10 +148,14 @@ layout_header('Wardrobe', 'me');
   <p class="sx-filter small" style="margin-top:0">
     <?php foreach ($slotNames as $k => $l): ?><a class="<?= $s === $k ? 'on' : '' ?>" href="<?= e(url('wardrobe?s=' . $k . ($tryKeys ? '&t=' . implode(',', $tryKeys) : ''))) ?>"><?= e($l) ?></a><?php endforeach; ?>
   </p>
-  <?php $teamLooks = array_filter($looks, fn($i, $k) => fa_staff_only($k), ARRAY_FILTER_USE_BOTH); $pubLooks = array_diff_key($looks, $teamLooks); ?>
+  <?php $teamLooks = array_filter($looks, fn($i, $k) => fa_staff_only($k), ARRAY_FILTER_USE_BOTH); $supLooks = array_filter($looks, fn($i, $k) => fa_supporter_only($k), ARRAY_FILTER_USE_BOTH); $pubLooks = array_diff_key($looks, $teamLooks, $supLooks); ?>
   <?php if ($teamLooks): ?>
   <h3>Team only <span class="muted small">free for admins and moderators</span></h3>
   <div class="gshop"><?php foreach ($teamLooks as $k => $i) { $tile($k); } ?></div>
+  <?php endif; ?>
+  <?php if ($supLooks): ?>
+  <h3>Supporter <span class="muted small">free to wear while you are a supporter. <a href="<?= e(url('supporter')) ?>">How to become one</a></span></h3>
+  <div class="gshop"><?php foreach ($supLooks as $k => $i) { $tile($k); } ?></div>
   <?php endif; ?>
   <h3>Look only</h3>
   <div class="gshop"><?php foreach ($pubLooks as $k => $i) { $tile($k); } if (!$pubLooks) { echo '<p class="muted small">No look-only items for this slot yet.</p>'; } ?></div>

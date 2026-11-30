@@ -524,6 +524,15 @@ $nav = [
     <button class="btn" type="submit">Save</button>
   </form>
 </div>
+<?php $inv = rows('SELECT i.username inviter, n.username member, n.created_at, n.reg_ip a, i.reg_ip b, n.id nid FROM users n JOIN users i ON i.id = n.referred_by ORDER BY n.id DESC LIMIT 40'); ?>
+<div class="card">
+  <h3>Recent invites</h3>
+  <p class="muted small">"Same connection" means both accounts were created from the same internet connection. Then the 30 days at once are skipped. It is only a hint, partners and flatmates share one.</p>
+  <?php if (!$inv): ?><p class="muted small">No invites yet.</p><?php else: ?>
+  <table class="tbl"><tr><th>Inviter</th><th>Joined</th><th>Active</th><th>Note</th></tr>
+  <?php foreach ($inv as $r): ?><tr><td><?= e($r['inviter']) ?></td><td><a href="<?= e(url('u/' . $r['member'])) ?>"><?= e($r['member']) ?></a> <span class="muted small"><?= e(date('j M', strtotime((string)$r['created_at']))) ?></span></td><td><?= referral_member_active((int)$r['nid']) ? 'yes' : 'no' ?></td><td><?= ($r['a'] !== null && $r['a'] === $r['b']) ? 'same connection' : '' ?></td></tr><?php endforeach; ?></table>
+  <?php endif; ?>
+</div>
 <div class="card">
   <h3>Active supporters (<?= count($sups) ?>)</h3>
   <?php if (!$sups): ?><p class="muted small">None yet.</p><?php else: ?>
@@ -539,20 +548,14 @@ $nav = [
   <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="ai_save">
     <label>Anthropic API key <small class="muted"><?= $ac['key'] !== '' ? '(saved, type to replace)' : '(not set)' ?></small><input name="key" type="password" autocomplete="new-password" placeholder="sk-ant-..."></label>
     <label>Model <input name="model" value="<?= e($ac['model']) ?>"></label>
-    <div class="row2">
-      <label>Monthly limit (kr) <input name="cap_kr" inputmode="decimal" value="<?= e((string)$ac['cap_kr']) ?>"></label>
-      <label>Uses per member per day <input name="per_day" type="number" min="1" max="20" value="<?= (int)$ac['per_day'] ?>"></label>
-    </div>
-    <p class="muted small" style="margin:.2rem 0">Most one member can use (kr). Both the day and the week limit apply as well as the month.</p>
+    <label>Whole site per month (kr) <input name="cap_kr" inputmode="decimal" value="<?= e((string)$ac['cap_kr']) ?>"></label>
+    <p class="muted small" style="margin:.2rem 0">What one member can use at most (kr):</p>
     <div class="row2">
       <label>Per day <input name="member_day" inputmode="decimal" value="<?= e((string)$ac['member_day']) ?>"></label>
-      <label>Per week <input name="member_week" inputmode="decimal" value="<?= e((string)$ac['member_week']) ?>"></label>
+      <label>Per 7 days <input name="member_week" inputmode="decimal" value="<?= e((string)$ac['member_week']) ?>"></label>
     </div>
-    <div class="row2">
-      <label>Per month <input name="member_kr" inputmode="decimal" value="<?= e((string)$ac['member_kr']) ?>"></label>
-      <label>Supporters get this many times more <input name="sup_mult" inputmode="decimal" value="<?= e((string)$ac['sup_mult']) ?>"></label>
-    </div>
-    <p class="muted small" style="margin-top:0">The site limit can never be set above 50 kr. Raise the member amounts as the site grows; lower them if one person uses too much.</p>
+    <label>Supporters get this many times more <input name="sup_mult" inputmode="decimal" value="<?= e((string)$ac['sup_mult']) ?>"></label>
+    <p class="muted small" style="margin-top:0">The site limit can never be set above 50 kr. When it is reached the helper rests until next month. Costs are rough estimates and members never see them. Use 1 for supporters if you do not want to give them more.</p>
     <label class="check"><input type="checkbox" name="on" value="1" <?= !empty($ac['on']) ? 'checked' : '' ?>> AI features on</label>
     <button class="btn" type="submit">Save</button>
   </form>
@@ -576,7 +579,7 @@ $byDay = rows('SELECT DATE(created_at) d, COUNT(*) n, SUM(kr) kr FROM ai_usage W
   <h3>Cost per member (top 25)</h3>
   <?php if (!$byUser): ?><p class="muted small">Nothing used yet.</p><?php else: ?>
   <table class="tbl"><tr><th>Member</th><th>Calls</th><th>Cost</th><th>Last used</th></tr>
-  <?php foreach ($byUser as $r): ?><tr><td><?= $r['username'] ? '<a href="' . e(url('u/' . $r['username'])) . '">' . e($r['username']) . '</a>' : 'system' ?></td><td><?= (int)$r['n'] ?></td><td><?= number_format((float)$r['kr'], 2) ?> kr<?= (float)$r['kr'] >= (float)$ac['member_kr'] ? ' (at limit)' : '' ?></td><td><?= e(rel_time((string)$r['last'])) ?></td></tr><?php endforeach; ?></table>
+  <?php foreach ($byUser as $r): ?><tr><td><?= $r['username'] ? '<a href="' . e(url('u/' . $r['username'])) . '">' . e($r['username']) . '</a>' : 'system' ?></td><td><?= (int)$r['n'] ?></td><td><?= number_format((float)$r['kr'], 2) ?> kr<?= (float)$r['kr'] >= (float)$ac['member_week'] ? ' (high use)' : '' ?></td><td><?= e(rel_time((string)$r['last'])) ?></td></tr><?php endforeach; ?></table>
   <?php endif; ?>
   <h4 style="margin-top:1rem">Last 14 days</h4>
   <?php foreach ($byDay as $r): ?><p class="small" style="margin:.1rem 0"><?= e($r['d']) ?>: <?= (int)$r['n'] ?> calls, <?= number_format((float)$r['kr'], 2) ?> kr</p><?php endforeach; ?>

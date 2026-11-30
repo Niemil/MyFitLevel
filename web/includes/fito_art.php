@@ -451,7 +451,7 @@ function fa_draw(string $slot, array $spec): array|string
 /** Look-only outfit sets: id => [name, pieces slot => [name, design, palette, price]]. */
 function fa_look_sets(): array
 {
-    return [
+    return fa_supporter_sets() + [
         'sam' => ['Samurai', ['weapon' => ['Katana', 'katana', 'crimson', 420], 'helmet' => ['Kabuto', 'kabuto', 'crimson', 320], 'armor' => ['Samurai Armor', 'samurai', 'crimson', 520], 'gloves' => ['Samurai Bracers', 'bracer', 'crimson', 220], 'boots' => ['Tabi Boots', 'tabi', 'crimson', 240]]],
         'vik' => ['Viking', ['weapon' => ['Viking Axe', 'waraxe', 'iron', 400], 'helmet' => ['Horned Helm', 'horned', 'iron', 300], 'armor' => ['Furred Mail', 'viking', 'leather', 480], 'gloves' => ['Viking Wraps', 'wraps', 'leather', 200], 'boots' => ['Fur Boots', 'fur', 'leather', 220]]],
         'nin' => ['Shadow', ['weapon' => ['Shadow Dagger', 'dagger', 'shadow', 380], 'helmet' => ['Shadow Mask', 'mask', 'shadow', 300], 'armor' => ['Shadow Gi', 'gi', 'shadow', 460], 'gloves' => ['Shadow Wraps', 'wraps', 'shadow', 200], 'boots' => ['Shadow Tabi', 'tabi', 'shadow', 220]]],
@@ -508,7 +508,7 @@ function fa_look_extras(): array
             $o['look_charm_' . $d . '_' . $p] = [$ccol[$p] . ' ' . $charms[$d], 'charm', $d, $p, 200];
         }
     }
-    return $o + fa_staff_extras();
+    return $o + fa_staff_extras() + fa_supporter_extras();
 }
 
 /** Map of item key => [design, palette]. */
@@ -595,11 +595,82 @@ function fa_staff_only(string $key): bool
 /** Cosmetics are a long-term goal: a full costume takes an active member (3-4 workouts a week) roughly 3-6 months of coins. Team items stay cheap (they are free for staff anyway). */
 function fa_look_price(int $base, string $key): int
 {
-    return fa_staff_only($key) ? $base : (int)(round($base * 3.5 / 10) * 10);
+    return (fa_staff_only($key) || fa_supporter_only($key)) ? $base : (int)(round($base * 3.5 / 10) * 10);
 }
 
 /** Pieces of a look-only set as item keys, slot order. */
 function fa_set_keys(string $id): array
 {
     return array_map(fn($x) => 'look_' . $id . '_' . $x, ['w', 'h', 'a', 'g', 'b']);
+}
+
+/* ================= Supporter outfits =================
+ * Free to wear while someone is a supporter (or on the team). Keys start with look_sup. Everyone can try them on.
+ */
+function fa_supporter_only(string $key): bool
+{
+    return str_starts_with($key, 'look_sup');
+}
+
+/** True if this member may not buy or wear the item right now. */
+function fa_locked_for(array $u, string $key): bool
+{
+    if (fa_staff_only($key)) { return !is_staff($u); }
+    if (fa_supporter_only($key)) { return !is_staff($u) && !supporter_active((int)$u['id']); }
+    return false;
+}
+
+function fa_supporter_sets(): array
+{
+    // id => [name, [slot => [piece name, design, palette, price]]]; the price is only a placeholder, supporters wear them free.
+    $d = [
+        'sup1'  => ['Heartguard', 'Heart Blade', 'longsword', 'crimson', 'Heart Crown', 'crown', 'gold', 'Heart Plate', 'plate', 'crimson', 'Heart Gauntlets', 'gauntlet', 'gold', 'Heart Greaves', 'greaves', 'crimson'],
+        'sup2'  => ['Moonlit', 'Moon Staff', 'staff', 'mythril', 'Moon Circlet', 'circlet', 'frost', 'Moon Robe', 'robe', 'mythril', 'Moon Gloves', 'glove', 'frost', 'Moon Boots', 'riding', 'mythril'],
+        'sup3'  => ['Sunforged', 'Sun Mace', 'mace', 'sun', 'Sun Helm', 'winged', 'gold', 'Sun Scale', 'scale', 'sun', 'Sun Bracers', 'plated', 'gold', 'Sun Sabatons', 'sabaton', 'sun'],
+        'sup4'  => ['Verdant Hunter', 'Hunter Spear', 'spear', 'emerald', 'Hunter Wreath', 'leaf', 'forest', 'Hunter Jerkin', 'jerkin', 'emerald', 'Hunter Gloves', 'glove', 'forest', 'Hunter Boots', 'boots', 'emerald'],
+        'sup5'  => ['Nightblade', 'Night Dagger', 'dagger', 'shadow', 'Night Mask', 'mask', 'obsidian', 'Night Gi', 'gi', 'shadow', 'Night Wraps', 'wraps', 'obsidian', 'Night Tabi', 'tabi', 'shadow'],
+        'sup6'  => ['Rosegold', 'Rose Katana', 'katana', 'sakura', 'Rose Kabuto', 'kabuto', 'gold', 'Rose Armor', 'samurai', 'sakura', 'Rose Bracers', 'bracer', 'gold', 'Rose Tabi', 'tabi', 'sakura'],
+        'sup7'  => ['Stormcaller', 'Storm Staff', 'staff', 'storm', 'Storm Hat', 'wizard', 'storm', 'Storm Robe', 'robe', 'storm', 'Storm Gloves', 'glove', 'storm', 'Storm Boots', 'riding', 'storm'],
+        'sup8'  => ['Sea Warlord', 'Warlord Trident', 'trident', 'ocean', 'Warlord Helm', 'crest', 'ocean', 'Warlord Scale', 'scale', 'ocean', 'Warlord Claws', 'claws', 'ocean', 'Warlord Boots', 'spiked', 'ocean'],
+        'sup9'  => ['Bone Chieftain', 'Chief Axe', 'waraxe', 'bone', 'Chief Horns', 'horned', 'bone', 'Chief Furs', 'viking', 'bone', 'Chief Wraps', 'wraps', 'bone', 'Chief Boots', 'fur', 'bone'],
+        'sup10' => ['Ember Knight', 'Ember Greatsword', 'greatsword', 'lava', 'Ember Helm', 'barbute', 'lava', 'Ember Plate', 'plate', 'lava', 'Ember Spikes', 'spiked', 'lava', 'Ember Greaves', 'greaves', 'lava'],
+        'sup11' => ['Royal Azure', 'Azure Sword', 'longsword', 'royal', 'Azure Crown', 'crown', 'royal', 'Azure Robes', 'royal', 'royal', 'Azure Gauntlets', 'gauntlet', 'royal', 'Azure Boots', 'riding', 'royal'],
+        'sup12' => ['Iron Wolf', 'Wolf Axe', 'axe', 'iron', 'Wolf Helm', 'horned', 'steel', 'Wolf Mail', 'chain', 'iron', 'Wolf Gauntlets', 'gauntlet', 'steel', 'Wolf Sabatons', 'sabaton', 'iron'],
+        'sup13' => ['Frost Paladin', 'Paladin Blade', 'greatsword', 'frost', 'Paladin Helm', 'barbute', 'frost', 'Paladin Tabard', 'tabard', 'steel', 'Paladin Gloves', 'plated', 'frost', 'Paladin Sabatons', 'sabaton', 'frost'],
+        'sup14' => ['Phantom', 'Phantom Scythe', 'scythe', 'obsidian', 'Phantom Hood', 'hood', 'obsidian', 'Phantom Robe', 'robe', 'obsidian', 'Phantom Claws', 'claws', 'mythril', 'Phantom Boots', 'boots', 'obsidian'],
+    ];
+    $slots = ['weapon', 'helmet', 'armor', 'gloves', 'boots'];
+    $o = [];
+    foreach ($d as $id => $row) {
+        $pieces = [];
+        for ($i = 0; $i < 5; $i++) {
+            $pieces[$slots[$i]] = [$row[1 + $i * 3], $row[2 + $i * 3], $row[3 + $i * 3], 100];
+        }
+        $o[$id] = [$row[0], $pieces];
+    }
+    return $o;
+}
+
+/** Wings, auras and charms for supporters: key => [name, slot, design, palette, price]. */
+function fa_supporter_extras(): array
+{
+    $col = ['ocean' => 'Sea', 'sun' => 'Amber', 'royal' => 'Royal', 'storm' => 'Violet', 'mythril' => 'Ice', 'shadow' => 'Shadow', 'bone' => 'Ivory', 'lava' => 'Ember', 'forest' => 'Forest',
+            'frost' => 'Frost', 'gold' => 'Golden', 'crimson' => 'Crimson', 'emerald' => 'Emerald', 'sakura' => 'Blossom', 'obsidian' => 'Midnight', 'steel' => 'Silver'];
+    $o = [];
+    $wings = ['angel' => ['Angel', ['ocean', 'sun', 'obsidian', 'storm', 'crimson', 'emerald']], 'bat' => ['Bat', ['ocean', 'mythril', 'sakura', 'gold', 'emerald', 'forest']],
+              'fairy' => ['Fairy', ['gold', 'crimson', 'royal', 'ocean', 'sun', 'obsidian']], 'dragon' => ['Dragon', ['sun', 'ocean', 'mythril', 'storm', 'frost', 'bone']]];
+    foreach ($wings as $d => [$dn, $list]) {
+        foreach ($list as $p) { $o['look_supw_' . $d . '_' . $p] = [$col[$p] . ' ' . $dn . ' Wings', 'wings', $d, $p, 100]; }
+    }
+    $auras = ['ring' => ['Halo Ring', ['ocean', 'sakura', 'emerald', 'sun', 'obsidian', 'lava']], 'flame' => ['Flame', ['ocean', 'sakura', 'sun', 'frost', 'obsidian', 'crimson']],
+              'sparks' => ['Sparkle', ['ocean', 'emerald', 'sun', 'frost', 'obsidian', 'lava']], 'glow' => ['Glow', ['ocean', 'sakura', 'sun', 'frost', 'obsidian', 'royal']]];
+    foreach ($auras as $d => [$dn, $list]) {
+        foreach ($list as $p) { $o['look_supx_' . $d . '_' . $p] = [$col[$p] . ' ' . $dn, 'aura', $d, $p, 100]; }
+    }
+    $charms = ['gem' => ['Gem Pendant', ['gold', 'ocean', 'sakura', 'obsidian']], 'medal' => ['Medal', ['crimson', 'emerald', 'mythril', 'bone']], 'tooth' => ['Fang Necklace', ['gold', 'obsidian', 'ocean']],
+               'scarf' => ['Scarf', ['sakura', 'ocean', 'gold', 'obsidian', 'mythril']], 'shell' => ['Shell Necklace', ['gold', 'mythril', 'emerald']]];
+    foreach ($charms as $d => [$dn, $list]) {
+        foreach ($list as $p) { $o['look_supc_' . $d . '_' . $p] = [$col[$p] . ' ' . $dn, 'charm', $d, $p, 100]; }
+    }
+    return $o;
 }

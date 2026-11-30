@@ -81,13 +81,13 @@ function ai_member_spent(int $uid, string $since = ''): float
     return (float)val('SELECT COALESCE(SUM(kr),0) FROM ai_usage WHERE user_id = ? AND created_at >= ?', [$uid, $since !== '' ? $since : date('Y-m-01')]);
 }
 
-/** Uses per day for this member (supporters get more). */
+/** The number of uses is no longer limited by itself, only by how much a member has used in kronor (see ai_member_blocked). */
 function ai_per_day(int $uid): int
 {
-    return max(1, (int)round((int)ai_conf()['per_day'] * supporter_mult($uid)));
+    return 50;
 }
 
-/** Returns a short message if this member has used up a day, week or month allowance, otherwise ''. Supporters get more. */
+/** Returns a short message if this member has used up today's or the last seven days' allowance, otherwise ''. Supporters get more. */
 function ai_member_blocked(int $uid): string
 {
     $c = ai_conf();
@@ -95,11 +95,8 @@ function ai_member_blocked(int $uid): string
     if (ai_member_spent($uid, date('Y-m-d')) >= (float)$c['member_day'] * $m) {
         return 'You have used your AI help for today. It comes back tomorrow.';
     }
-    if (ai_member_spent($uid, date('Y-m-d', strtotime('monday this week'))) >= (float)$c['member_week'] * $m) {
-        return 'You have used your AI help for this week. It comes back on Monday.';
-    }
-    if (ai_member_spent($uid) >= (float)$c['member_kr'] * $m) {
-        return 'You have used your AI help for this month. It resets next month.';
+    if (ai_member_spent($uid, date('Y-m-d H:i:s', time() - 7 * 86400)) >= (float)$c['member_week'] * $m) {
+        return 'You have used your AI help for this week. It comes back a little each day.';
     }
     return '';
 }

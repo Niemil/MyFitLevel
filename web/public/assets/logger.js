@@ -573,6 +573,7 @@
     return fetch(D.routineUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
   function startRoutine(r) {
+    if (fTitle && !fTitle.value) { fTitle.value = r.name || ''; }
     r.items.forEach(function (it) {
       addExercise(it.id);
       var cur = items.filter(function (x) { return x.id === it.id; })[0];

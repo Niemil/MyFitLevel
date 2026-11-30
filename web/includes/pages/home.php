@@ -105,6 +105,8 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
   </div>
 </section>
 
+<?php require APP_ROOT . '/includes/views/home_story.php'; ?>
+
 <section class="sect rv dressdemo" id="dressdemo">
   <h2>Dress your hero</h2>
   <p class="sub">Earn coins from every workout and spend them on gear. Try some of the outfits, wings and auras.</p>
@@ -225,4 +227,4 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
   <a class="btn big" href="<?= e(url('register')) ?>">Create a free account</a>
 </div>
 <?php endif; ?>
-<?php layout_footer('', ['home.js', 'game.js', 'landdress.js']); ?>
+<?php layout_footer('', ['home.js', 'game.js', 'landdress.js', 'story.js']); ?>

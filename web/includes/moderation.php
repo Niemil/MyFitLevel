@@ -82,9 +82,18 @@ function name_icons_hidden(string $username): array
     return $map[$username] ?? [];
 }
 
+/** One clickable name icon. $d = title, text, how to get it, optional button [url, label]. */
+function name_badge(string $type, string $cls, string $inner, string $owner, array $d): string
+{
+    return '<span class="nb ' . $cls . '" role="button" tabindex="0" data-nb="' . e($type) . '" data-o="' . e($owner) . '" data-t="' . e($d[0]) . '" data-d="' . e($d[1]) . '" data-h="' . e($d[2]) . '"'
+        . (!empty($d[3]) ? ' data-u="' . e($d[3][0]) . '" data-ul="' . e($d[3][1]) . '"' : '') . ' title="' . e($d[0]) . '">' . $inner . '</span>';
+}
+
 function role_badge(array $r): string
 {
-    static $staff = null, $founder = null;
+    static $founder = null, $staff = null;
+    $uname = (string)($r['username'] ?? '');
+    $owner = display_name($r + ['display_name' => null]) ?: $uname;
     if ($founder === null) {
         $founder = (string)val('SELECT username FROM users WHERE is_admin = 1 ORDER BY id ASC LIMIT 1');
     }
@@ -94,14 +103,20 @@ function role_badge(array $r): string
             $staff[$s['username']] = $s['is_admin'] ? 'admin' : 'mod';
         }
     }
-    $hid = name_icons_hidden((string)($r['username'] ?? ''));
-    $extra = game_user_badges((string)($r['username'] ?? '')) . supporter_mark((string)($r['username'] ?? ''));
-    $role = $staff[$r['username'] ?? ''] ?? null;
-    if (!$role) {
-        return $extra;
+    $hid = name_icons_hidden($uname);
+    $out = game_user_badges($uname, $owner) . supporter_mark($uname, $owner);
+    $role = $staff[$uname] ?? null;
+    if ($role) {
+        if ($role === 'admin' && $uname === $founder && !in_array('founder', $hid, true)) {
+            $out .= name_badge('founder', 'role founder', icon('crown'), $owner, ['Founder', $owner . ' created MyFitLevel and runs it.', 'There is only one founder, and this crown cannot be earned or bought.', [url('about'), 'About MyFitLevel']]);
+        }
+        if (!in_array('role', $hid, true)) {
+            $out .= $role === 'admin'
+                ? name_badge('admin', 'role admin', icon('shield'), $owner, ['Site admin', 'Admins look after the site: members, settings, events and keeping things fair.', 'Admins are chosen by the founder.', [url('staff'), 'See all admins and moderators']])
+                : name_badge('mod', 'role mod', icon('shield'), $owner, ['Moderator', 'Moderators keep the community friendly. They handle reports and remove spam.', 'Moderators are picked by the admins from active, helpful members. If something looks wrong, use the flag button on a post or workout.', [url('staff'), 'See all admins and moderators']]);
+        }
     }
-    $crown = ($role === 'admin' && ($r['username'] ?? '') === $founder && !in_array('founder', $hid, true)) ? '<span class="role founder" title="Founder of MyFitLevel">' . icon('crown') . '</span>' : '';
-    return $extra . $crown . (in_array('role', $hid, true) ? '' : '<span class="role ' . $role . '" title="' . ($role === 'admin' ? 'Site admin' : 'Moderator') . '">' . icon('shield') . '</span>');
+    return $out === '' ? '' : '<span class="nbs">' . $out . '</span>';
 }
 
 function mod_log(int $actor, string $action, ?int $targetUser, string $detail = ''): void

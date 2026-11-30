@@ -537,7 +537,7 @@ function game_news_card(int $limit = 5): void
 }
 
 /** Small icons after a name: team emblem (links to the team) and a trophy for season titles. Cached per request. */
-function game_user_badges(string $username): string
+function game_user_badges(string $username, string $owner = ''): string
 {
     static $teams = null, $titles = null;
     if (setting('game_tables_ok9') !== '1') {
@@ -557,10 +557,12 @@ function game_user_badges(string $username): string
     $hid = name_icons_hidden($username);
     if (isset($teams[$username]) && !in_array('team', $hid, true)) {
         $t = $teams[$username];
-        $out .= ' <a class="tbadge" href="' . e(url('team/' . $t['id'])) . '" title="' . e($t['name']) . '">' . e($t['emoji']) . '</a>';
+        $o = $owner !== '' ? $owner : $username;
+        $out .= ' ' . name_badge('team', 'tbadge', e($t['emoji']), $o, ['Team ' . $t['name'], $o . ' is in the team ' . $t['name'] . '. Teams train together, share a team boss and level up as one.', 'Join a team, or start your own, on the Teams page.', [url('team/' . $t['id']), 'Go to ' . $t['name']]]);
     }
     if (isset($titles[$username]) && !in_array('title', $hid, true)) {
-        $out .= ' <span class="tbadge" title="' . e($titles[$username]) . '">🏆</span>';
+        $o = $owner !== '' ? $owner : $username;
+        $out .= ' ' . name_badge('title', 'tbadge', '🏆', $o, [(string)$titles[$username], $o . ' earned this title at the top of a monthly boss season.', 'Deal the most boss damage in a month to win a title. A new season starts every month.', [url('boss'), 'See the boss']]);
     }
     return $out;
 }

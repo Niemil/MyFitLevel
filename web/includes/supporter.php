@@ -103,12 +103,13 @@ function supporter_heart_svg(): string
 }
 
 /** Small emblem next to a supporter's name. */
-function supporter_mark(string $username): string
+function supporter_mark(string $username, string $owner = ''): string
 {
     if (!isset(supporter_names()[$username]) || in_array('supporter', name_icons_hidden($username), true)) {
         return '';
     }
-    return '<span class="role supporter" title="Supporter of MyFitLevel">' . supporter_heart_svg() . '</span>';
+    $o = $owner !== '' ? $owner : $username;
+    return name_badge('supporter', 'role supporter', supporter_heart_svg(), $o, ['Supporter', $o . ' supports MyFitLevel. The site is free and paid for by one person, and supporters help it grow.', 'For now you become a supporter by inviting friends who join and keep training. Supporters get free outfits, a monthly package and more AI help.', [url('supporter'), 'About supporters']]);
 }
 
 /** How much more AI a supporter gets (limits are multiplied by this). */

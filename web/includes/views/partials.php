@@ -250,6 +250,7 @@ function layout_footer(string $active = '', array $scripts = []): void
 <?php endif; ?>
 <script src="<?= e(asset('app.js')) ?>" defer></script>
 <script src="<?= e(asset('photos.js')) ?>" defer></script>
+<script src="<?= e(asset('badges.js')) ?>" defer></script>
 <script src="<?= e(asset('fx.js')) ?>" defer></script>
 <script src="<?= e(asset('fx2.js')) ?>" defer></script>
 <script src="<?= e(asset('android.js')) ?>" defer data-apk="https://github.com/Niemil/myfitlevel/releases/latest/download/MyFitLevel.apk" data-page="<?= e(url('android')) ?>"></script>

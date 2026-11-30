@@ -98,93 +98,186 @@ function coach_card(array $u): void
 <?php
 }
 
-/* ================= "What should I train today?" (free, rule-based, from the member's own history) ================= */
+/* ================= "What should I train today?" (free, rule-based, learns how the member really trains) ================= */
 
-function train_groups(): array
+/** Primary-muscle lists per body area. */
+function train_area_muscles(array $areas): array
 {
-    return ['push' => ['Push', ['Chest', 'Shoulders'], 'chest, shoulders and triceps'], 'pull' => ['Pull', ['Back', 'Arms'], 'back and biceps'], 'legs' => ['Legs', ['Legs', 'Core'], 'legs and core']];
+    $m = [];
+    foreach ($areas as $a) { foreach (muscle_areas()[$a] ?? [] as $x) { $m[] = $x; } }
+    return $m;
 }
 
-/** Which of push, pull and legs is most due. Returns [key => ['days' => int|null, 'score' => float]] sorted best first. */
-function train_rank(int $uid): array
+/**
+ * Works out how this member trains from the last 60 days.
+ * mode: 'new' (too little history, push/pull/legs as a start), 'cardio' (mostly cardio), 'full' (full-body sessions),
+ * 'split' (their own day types, e.g. chest+arms, back, legs). groups are ranked: what is most due first.
+ */
+function train_plan(int $uid): array
 {
+    static $cache = [];
+    if (isset($cache[$uid])) { return $cache[$uid]; }
     $area = [];
     foreach (muscle_areas() as $a => $regs) { foreach ($regs as $m) { $area[$m] = $a; } }
-    $last = [];
-    foreach (rows("SELECT e.subs s, COUNT(*) c, MAX(w.performed_at) d FROM workout_sets ws JOIN workouts w ON w.id = ws.workout_id JOIN exercises e ON e.id = ws.exercise_id
-        WHERE ws.user_id = ? AND ws.is_warmup = 0 AND e.subs <> '' AND w.performed_at >= ? GROUP BY e.subs", [$uid, date('Y-m-d', strtotime('-60 days'))]) as $r) {
-        $prim = explode(',', $r['s'])[0];
-        $a = $area[$prim] ?? null;
-        if ($a !== null && (int)$r['c'] >= 2 && (!isset($last[$a]) || $r['d'] > $last[$a])) { $last[$a] = $r['d']; }
+    $rs = rows("SELECT w.id wid, w.performed_at d, e.kind k, e.subs s, COUNT(*) c FROM workout_sets ws JOIN workouts w ON w.id = ws.workout_id JOIN exercises e ON e.id = ws.exercise_id
+        WHERE ws.user_id = ? AND ws.is_warmup = 0 AND w.performed_at >= ? GROUP BY w.id, w.performed_at, e.kind, e.subs ORDER BY w.performed_at DESC", [$uid, date('Y-m-d', strtotime('-60 days'))]);
+    $w = [];
+    foreach ($rs as $r) {
+        $x = &$w[$r['wid']];
+        $x ??= ['d' => $r['d'], 'cardio' => 0, 'str' => 0, 'areas' => []];
+        if (in_array($r['k'], ['cardio', 'duration'], true)) { $x['cardio'] += (int)$r['c']; }
+        else {
+            $x['str'] += (int)$r['c'];
+            $pm = explode(',', (string)$r['s'])[0];
+            if (isset($area[$pm])) { $x['areas'][$area[$pm]] = ($x['areas'][$area[$pm]] ?? 0) + (int)$r['c']; }
+        }
+        unset($x);
     }
-    $out = [];
-    foreach (train_groups() as $k => [$name, $areas]) {
-        $newest = null;
-        foreach ($areas as $a) { if (isset($last[$a]) && ($newest === null || $last[$a] > $newest)) { $newest = $last[$a]; } }
-        $days = $newest ? (int)floor((time() - strtotime((string)$newest)) / 86400) : null;
-        // trained in the last 2 days: needs rest, so it ranks low; never trained: ranks high but below something overdue
-        $score = $days === null ? 12.0 : ($days < 2 ? -5.0 + $days : (float)min($days, 14));
-        $out[$k] = ['days' => $days, 'score' => $score];
+    $n = count($w);
+    $plan = ['mode' => 'new', 'groups' => [], 'n' => $n];
+    $ppl = ['push' => ['Push', ['chest', 'shoulders', 'triceps'], 'chest, shoulders and triceps', ['Chest', 'Shoulders']], 'pull' => ['Pull', ['lats', 'traps', 'lowback', 'biceps', 'forearms'], 'back and biceps', ['Back', 'Arms']], 'legs' => ['Legs', ['quads', 'hamstrings', 'glutes', 'calves', 'abs', 'obliques'], 'legs and core', ['Legs', 'Core']]];
+    $lastOf = function (array $areas) use ($w): ?string {
+        $best = null;
+        foreach ($w as $x) {
+            $hit = 0;
+            foreach ($areas as $a) { if (($x['areas'][$a] ?? 0) >= 2) { $hit++; } }
+            if ($hit >= max(1, (int)ceil(count($areas) * 0.6)) && ($best === null || $x['d'] > $best)) { $best = $x['d']; }
+        }
+        return $best;
+    };
+    $score = function (?string $d): array {
+        $days = $d ? (int)floor((time() - strtotime($d)) / 86400) : null;
+        return [$days, $days === null ? 12.0 : ($days < 2 ? -5.0 + $days : (float)min($days, 14))];
+    };
+    $cardioW = count(array_filter($w, fn($x) => $x['cardio'] > $x['str']));
+    if ($n >= 3 && $cardioW / $n >= 0.7) {
+        $plan['mode'] = 'cardio';
+        return $cache[$uid] = $plan;
     }
-    uasort($out, fn($a, $b) => $b['score'] <=> $a['score']);
-    return $out;
+    $strW = array_filter($w, fn($x) => $x['str'] > 0 && $x['areas']);
+    if (count($strW) >= 3) {
+        $avg = array_sum(array_map(fn($x) => count(array_filter($x['areas'], fn($c) => $c >= 2)), $strW)) / count($strW);
+        if ($avg >= 3.5 || count(array_filter($strW, fn($x) => count(array_filter($x['areas'], fn($c) => $c >= 2)) >= 4)) / count($strW) >= 0.5) {
+            // full-body trainer: every session covers most areas; steer towards the areas that have waited longest
+            $plan['mode'] = 'full';
+            $stale = [];
+            foreach (array_keys(muscle_areas()) as $a) { $stale[$a] = $lastOf([$a]); }
+            uasort($stale, fn($x, $y) => strcmp((string)$x, (string)$y));
+            $order = array_slice(array_keys($stale), 0, 6);
+            [$days] = $score($lastOf(array_keys(muscle_areas())));
+            $plan['groups']['full'] = ['name' => 'Full body', 'mus' => train_area_muscles($order), 'areas' => $order, 'days' => $days, 'score' => 10.0,
+                'why' => 'You usually train the whole body. Start with ' . strtolower($order[0]) . ' and ' . strtolower($order[1]) . ', which have waited longest.'];
+            return $cache[$uid] = $plan;
+        }
+        // their own day types: the most common combinations of body areas
+        $combos = [];
+        foreach ($strW as $x) {
+            $k = array_keys(array_filter($x['areas'], fn($c) => $c >= 2)); sort($k);
+            if ($k && count($k) <= 3) { $combos[implode('+', $k)] = ($combos[implode('+', $k)] ?? 0) + 1; }
+        }
+        arsort($combos);
+        $types = array_slice(array_keys(array_filter($combos, fn($c) => $c >= 2)), 0, 4);
+        if (count($types) >= 2) {
+            $plan['mode'] = 'split';
+            foreach ($types as $t) {
+                $areas = explode('+', $t);
+                [$days, $sc] = $score($lastOf($areas));
+                $plan['groups'][$t] = ['name' => count($areas) > 1 ? implode(', ', array_slice($areas, 0, -1)) . ' and ' . end($areas) : $areas[0], 'mus' => train_area_muscles($areas), 'areas' => $areas, 'days' => $days, 'score' => $sc,
+                    'why' => ($days === null ? 'You have not done this lately.' : ($days === 0 ? 'You did this today.' : 'You did this ' . $days . ' day' . ($days === 1 ? '' : 's') . ' ago.')) . ' It is one of your usual training days.'];
+            }
+            uasort($plan['groups'], fn($a, $b) => $b['score'] <=> $a['score']);
+            return $cache[$uid] = $plan;
+        }
+    }
+    // little or mixed history: push, pull, legs as a sensible start
+    foreach ($ppl as $k => [$name, $mus, $label, $areas]) {
+        [$days, $sc] = $score($lastOf($areas));
+        $plan['groups'][$k] = ['name' => $name, 'mus' => $mus, 'areas' => $areas, 'days' => $days, 'score' => $sc,
+            'why' => $days === null ? 'You have not trained ' . $label . ' lately.' : ($days === 0 ? 'You trained ' . $label . ' today.' : ucfirst($label) . ' last trained ' . $days . ' day' . ($days === 1 ? '' : 's') . ' ago.')];
+    }
+    uasort($plan['groups'], fn($a, $b) => $b['score'] <=> $a['score']);
+    return $cache[$uid] = $plan;
 }
 
 /** Exercises for a group: what the member already does (most used first), topped up from the library. */
-function train_items(int $uid, string $key): array
+function train_items(int $uid, array $g): array
 {
-    $area = [];
-    foreach (muscle_areas() as $a => $regs) { foreach ($regs as $m) { $area[$m] = $a; } }
-    $g = train_groups()[$key];
-    $mus = ['push' => ['chest', 'shoulders', 'triceps'], 'pull' => ['lats', 'traps', 'lowback', 'biceps', 'forearms'], 'legs' => ['quads', 'hamstrings', 'glutes', 'calves', 'abs', 'obliques']][$key];
+    $mus = $g['mus'];
     $want = fn(string $subs) => in_array(explode(',', $subs)[0], $mus, true);
+    $max = ($g['name'] ?? '') === 'Full body' ? 7 : 6;
     $mine = rows("SELECT e.id, e.name, e.subs, COUNT(*) c FROM workout_sets ws JOIN workouts w ON w.id = ws.workout_id JOIN exercises e ON e.id = ws.exercise_id
         WHERE ws.user_id = ? AND ws.is_warmup = 0 AND e.kind IN ('weight','bodyweight') AND e.active = 1 AND e.subs <> '' AND w.performed_at >= ? GROUP BY e.id, e.name, e.subs ORDER BY c DESC", [$uid, date('Y-m-d', strtotime('-90 days'))]);
-    $items = []; $perMuscle = [];
-    foreach ($mine as $r) {
-        if (!$want($r['subs'])) { continue; }
-        $pm = explode(',', $r['subs'])[0];
-        if (($perMuscle[$pm] ?? 0) >= 2) { continue; }
-        $perMuscle[$pm] = ($perMuscle[$pm] ?? 0) + 1;
-        $items[$r['id']] = ['id' => (int)$r['id'], 'name' => $r['name'], 'sets' => 3, 'reps' => '8-10'];
-        if (count($items) >= 6) { break; }
-    }
-    if (count($items) < 5) {
-        foreach (rows("SELECT e.id, e.name, e.subs, (SELECT COUNT(*) FROM workout_sets x WHERE x.exercise_id = e.id) c FROM exercises e WHERE e.active = 1 AND e.kind IN ('weight','bodyweight') AND e.subs <> '' ORDER BY c DESC LIMIT 400") as $r) {
-            if (isset($items[$r['id']]) || !$want($r['subs'])) { continue; }
-            $pm = explode(',', $r['subs'])[0];
-            if (($perMuscle[$pm] ?? 0) >= 2) { continue; }
-            $perMuscle[$pm] = ($perMuscle[$pm] ?? 0) + 1;
-            $items[$r['id']] = ['id' => (int)$r['id'], 'name' => $r['name'], 'sets' => 3, 'reps' => '8-10'];
-            if (count($items) >= 6) { break; }
+    $byArea = [];
+    foreach (muscle_areas() as $a => $regs) { foreach ($regs as $m) { $byArea[$m] = $a; } }
+    $order = $g['areas'] ?? [];
+    $items = []; $per = [];
+    $take = function (array $list) use (&$items, &$per, $want, $max, $order, $byArea) {
+        // round-robin over the areas in priority order so a full-body day touches everything
+        foreach ([0, 1] as $round) {
+            foreach ($order ?: [''] as $a) {
+                foreach ($list as $r) {
+                    if (count($items) >= $max) { return; }
+                    if (isset($items[$r['id']]) || !$want($r['subs'])) { continue; }
+                    $pm = explode(',', $r['subs'])[0];
+                    if ($a !== '' && ($byArea[$pm] ?? '') !== $a) { continue; }
+                    if (($per[$pm] ?? 0) > $round) { continue; }
+                    $per[$pm] = ($per[$pm] ?? 0) + 1;
+                    $items[$r['id']] = ['id' => (int)$r['id'], 'name' => $r['name'], 'sets' => 3, 'reps' => '8-10'];
+                    break;
+                }
+            }
         }
+    };
+    $take($mine);
+    if (count($items) < 5) {
+        $lib = rows("SELECT e.id, e.name, e.subs, (SELECT COUNT(*) FROM workout_sets x WHERE x.exercise_id = e.id) c FROM exercises e WHERE e.active = 1 AND e.kind IN ('weight','bodyweight') AND e.subs <> '' ORDER BY c DESC LIMIT 400");
+        $take($lib);
     }
     return array_values($items);
 }
 
-function train_why(array $rank, string $key): string
+/** Weekly cardio goals from the last four weeks: a little more than the member already does. */
+function train_cardio(int $uid): array
 {
-    $g = train_groups()[$key];
-    $d = $rank[$key]['days'];
-    $t = $d === null ? 'You have not trained ' . $g[2] . ' lately.' : ($d === 0 ? 'You trained ' . $g[2] . ' today.' : ucfirst($g[2]) . ' last trained ' . $d . ' day' . ($d === 1 ? '' : 's') . ' ago.');
-    $rest = [];
-    foreach ($rank as $k => $r) {
-        if ($k !== $key && $r['days'] !== null && $r['days'] < 2) { $rest[] = strtolower(train_groups()[$k][2]) . ($r['days'] === 0 ? ' today' : ' yesterday'); }
+    $mon = strtotime('monday this week');
+    $weeks = [];
+    for ($i = 0; $i < 5; $i++) {
+        $a = date('Y-m-d', $mon - $i * 604800); $b = date('Y-m-d', $mon - ($i - 1) * 604800);
+        $r = row("SELECT COUNT(DISTINCT w.id) n, COALESCE(SUM(ws.duration_sec),0) sec, COALESCE(SUM(ws.distance_m),0) m FROM workouts w JOIN workout_sets ws ON ws.workout_id = w.id JOIN exercises e ON e.id = ws.exercise_id
+            WHERE w.user_id = ? AND w.performed_at >= ? AND w.performed_at < ? AND e.kind IN ('cardio','duration')", [$uid, $a, $b]);
+        $weeks[] = ['n' => (int)$r['n'], 'min' => (int)round($r['sec'] / 60), 'km' => round($r['m'] / 1000, 1)];
     }
-    return $t . ($rest ? ' You did ' . implode(' and ', $rest) . ', so those can rest.' : '');
+    $this_ = array_shift($weeks);
+    $prev = array_filter($weeks, fn($x) => $x['n'] > 0);
+    $cnt = max(1, count($prev));
+    $avg = ['n' => array_sum(array_column($prev, 'n')) / $cnt, 'min' => array_sum(array_column($prev, 'min')) / $cnt, 'km' => array_sum(array_column($prev, 'km')) / $cnt];
+    return ['now' => $this_, 'avg' => $avg,
+        'goal' => ['n' => max(2, (int)round($avg['n'])), 'min' => max(30, (int)(round($avg['min'] * 1.1 / 5) * 5)), 'km' => $avg['km'] > 0 ? max(2.0, round($avg['km'] * 1.1 * 2) / 2) : 0]];
 }
 
-/** One slim line on Today. */
+/** One slim card on Today. */
 function train_card(array $u): void
 {
     $uid = (int)$u['id'];
-    if ((int)val('SELECT COUNT(*) FROM workouts WHERE user_id = ?', [$uid]) < 3) { return; }
-    $rank = train_rank($uid);
-    $key = array_key_first($rank);
+    $p = train_plan($uid);
+    if ($p['n'] < 3) { return; }
+    if ($p['mode'] === 'cardio') {
+        $c = train_cardio($uid);
+        ?>
+<div class="card">
+  <b>Your week: <?= (int)$c['now']['min'] ?> of <?= (int)$c['goal']['min'] ?> minutes</b>
+  <p class="muted small" style="margin:.2rem 0 .6rem"><?= (int)$c['now']['n'] ?> of <?= (int)$c['goal']['n'] ?> sessions<?= $c['goal']['km'] > 0 ? ', ' . number_format($c['now']['km'], 1) . ' of ' . number_format($c['goal']['km'], 1) . ' km' : '' ?>. A small step up from your usual week.</p>
+  <a class="btn small" href="<?= e(url('train')) ?>">See your goals</a>
+</div>
+<?php
+        return;
+    }
+    $key = array_key_first($p['groups']);
+    $g = $p['groups'][$key];
     ?>
 <div class="card">
-  <b>Train today: <?= e(train_groups()[$key][0]) ?></b>
-  <p class="muted small" style="margin:.2rem 0 .6rem"><?= e(train_why($rank, $key)) ?></p>
+  <b>Train today: <?= e($g['name']) ?></b>
+  <p class="muted small" style="margin:.2rem 0 .6rem"><?= e($g['why']) ?></p>
   <a class="btn small" href="<?= e(url('train')) ?>">See the workout</a>
 </div>
 <?php

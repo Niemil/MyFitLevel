@@ -133,8 +133,9 @@ layout_header('Workout plan', 'log');
 ?>
 <div class="narrowcol">
 <h1 class="pagetitle">Plan my workouts</h1>
+<?php if (ai_ready()): ?><div class="card"><?= ai_quota_html($uid) ?></div><?php endif; ?>
 <?php if (!ai_ready()): ?>
-<div class="card"><p class="muted">The plan helper is not switched on yet. Check back soon.</p></div>
+<div class="card"><p class="muted"><?= !empty($u['ai_off']) ? 'AI help is turned off in your settings.' : 'The plan helper is not switched on yet. Check back soon.' ?> <?= !empty($u['ai_off']) ? '<a href="' . e(url('settings#ai')) . '">Turn it on</a>' : '' ?></p></div>
 <?php elseif ($options): ?>
 <p class="muted">Pick the one you like. It opens in the logger, ready to go.</p>
 <?php foreach ($options as $o): ?>

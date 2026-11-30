@@ -31,7 +31,9 @@ function ai_conf_save(array $c): bool
 function ai_ready(): bool
 {
     $c = ai_conf();
-    return $c['key'] !== '' && !empty($c['on']);
+    if ($c['key'] === '' || empty($c['on'])) { return false; }
+    $me = function_exists('me') ? me() : null;
+    return !($me && !empty($me['ai_off']));   // members can turn the AI helper off for themselves
 }
 
 /** Estimated spend this month in kr. */
@@ -56,8 +58,11 @@ function ai_add_spend(float $kr): void
 function ai_usage_ensure(): void
 {
     static $done = false;
-    if ($done || setting('ai_usage_ok') === '1') { $done = true; return; }
+    if ($done || setting('ai_usage_ok2') === '1') { $done = true; return; }
     $done = true;
+    if (!(int)val("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'ai_off'")) {
+        q('ALTER TABLE users ADD COLUMN ai_off TINYINT(1) NOT NULL DEFAULT 0');
+    }
     q("CREATE TABLE IF NOT EXISTS ai_usage (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         user_id INT UNSIGNED NOT NULL DEFAULT 0,
@@ -66,7 +71,7 @@ function ai_usage_ensure(): void
         created_at DATETIME NOT NULL,
         KEY idx_user (user_id, created_at), KEY idx_time (created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    set_setting('ai_usage_ok', '1');
+    set_setting('ai_usage_ok2', '1');
 }
 
 /** Tells the next ai_call() which member and feature it is for (for the usage log and the per-member limit). */
@@ -101,6 +106,27 @@ function ai_member_blocked(int $uid): string
     return '';
 }
 
+/** How much of today's and the last 7 days' AI allowance a member has used, as whole percents (no money shown). */
+function ai_quota_pct(int $uid): array
+{
+    $c = ai_conf();
+    $m = supporter_mult($uid);
+    $d = (float)$c['member_day'] * $m;
+    $w = (float)$c['member_week'] * $m;
+    return [
+        'day' => $d > 0 ? (int)min(100, round(ai_member_spent($uid, date('Y-m-d')) / $d * 100)) : 100,
+        'week' => $w > 0 ? (int)min(100, round(ai_member_spent($uid, date('Y-m-d H:i:s', time() - 7 * 86400)) / $w * 100)) : 100,
+    ];
+}
+
+/** Two small bars with the allowance used. */
+function ai_quota_html(int $uid): string
+{
+    $q = ai_quota_pct($uid);
+    $bar = fn(string $l, int $p) => '<div class="aiq"><span>' . e($l) . '</span><i><b style="width:' . $p . '%"></b></i><em>' . $p . '%</em></div>';
+    return '<div class="aiquota">' . $bar('Today', $q['day']) . $bar('Last 7 days', $q['week']) . '</div>';
+}
+
 /** One call. Returns ['ok' => bool, 'text' => string, 'error' => string]. */
 function ai_call(string $system, string $user, int $maxTokens = 900): array
 {
@@ -115,6 +141,10 @@ function ai_call(string $system, string $user, int $maxTokens = 900): array
         return ['ok' => false, 'text' => '', 'error' => 'The server cannot reach the AI service.'];
     }
     [$ctxUid, $ctxKind] = $GLOBALS['AI_CTX'] ?? [0, 'other'];
+    ai_usage_ensure();
+    if ($ctxUid > 0 && (int)val('SELECT ai_off FROM users WHERE id = ?', [(int)$ctxUid]) === 1) {
+        return ['ok' => false, 'text' => '', 'error' => 'AI help is turned off in your settings.'];
+    }
     if ($ctxUid > 0 && ($why = ai_member_blocked((int)$ctxUid)) !== '') {
         return ['ok' => false, 'text' => '', 'error' => $why];
     }

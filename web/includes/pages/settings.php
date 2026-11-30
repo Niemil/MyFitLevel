@@ -10,6 +10,13 @@ if (is_post()) {
     csrf_check();
     $do = (string)($_POST['do'] ?? '');
 
+    if ($do === 'ai_pref') {
+        ai_usage_ensure();
+        q('UPDATE users SET ai_off = ? WHERE id = ?', [empty($_POST['ai_on']) ? 1 : 0, $uid]);
+        flash(empty($_POST['ai_on']) ? 'AI help is off for you.' : 'AI help is on.');
+        redirect('settings#ai');
+    }
+
     if ($do === 'profile') {
         $dn = clean_text((string)($_POST['display_name'] ?? ''), 60);
         $bio = clean_text((string)($_POST['bio'] ?? ''), 300);
@@ -213,6 +220,17 @@ layout_header('Settings');
   </form>
 </div>
 
+<?php if (setting('ai_usage_ok2') === '1' || ai_conf()['key'] !== ''): ai_usage_ensure(); ?>
+<div class="card" id="ai">
+  <h3>AI help</h3>
+  <p class="muted small" style="margin-top:0">Plans, coach tips and short recaps. Everyone gets a small daily and weekly amount, and the bars show how much you have used. Supporters get more.</p>
+  <?= ai_quota_html($uid) ?>
+  <form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="do" value="ai_pref">
+    <label class="check"><input type="checkbox" name="ai_on" value="1" <?= empty(me()['ai_off']) ? 'checked' : '' ?>> Use AI help</label>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</div>
+<?php endif; ?>
 <div class="card">
   <h3>Invite friends</h3>
   <p class="muted small">Share your link. When someone joins you get 30 supporter days, and 15 more every time they are still active. You also earn <?= REFERRAL_CREDITS ?> credits when they log their first workout. <a href="<?= e(url('supporter')) ?>">How it works</a></p>

@@ -1377,6 +1377,28 @@ function game_give_item(int $uid, string $item, string $source): void
 
 /* ================= Workout hooks ================= */
 
+/** Damage a member owes after deleting workouts whose boss had already died (stops delete-and-relog from hitting twice). */
+function game_debt_get(int $uid): int
+{
+    static $ok = null;
+    if ($ok === null) {
+        $ok = true;
+        if (setting('game_debt_ok') !== '1') {
+            if (!row("SHOW COLUMNS FROM game_wallet LIKE 'dmg_debt'")) {
+                q('ALTER TABLE game_wallet ADD COLUMN dmg_debt INT UNSIGNED NOT NULL DEFAULT 0');
+            }
+            set_setting('game_debt_ok', '1');
+        }
+    }
+    return (int)val('SELECT dmg_debt FROM game_wallet WHERE user_id = ?', [$uid]);
+}
+
+function game_debt_add(int $uid, int $n): void
+{
+    game_debt_get($uid);
+    q('UPDATE game_wallet SET dmg_debt = GREATEST(0, CAST(dmg_debt AS SIGNED) + ?) WHERE user_id = ?', [$n, $uid]);
+}
+
 /** Called after a new workout is saved. Returns a short text for the user, or ''. */
 function game_on_workout(array $user, int $workoutId, int $points): string
 {
@@ -1384,6 +1406,11 @@ function game_on_workout(array $user, int $workoutId, int $points): string
         game_ensure();
         $uid = (int)$user['id'];
         if ($points <= 0) {
+            return '';
+        }
+        // Only workouts from the last 24 hours fight the boss and pay coins; older ones still give points and levels.
+        $pa = (string)val('SELECT performed_at FROM workouts WHERE id = ?', [$workoutId]);
+        if ($pa !== '' && strtotime($pa) < time() - 86400) {
             return '';
         }
         $ins = q('INSERT IGNORE INTO game_hits (workout_id, user_id, damage, coins, created_at) VALUES (?,?,0,0,?)', [$workoutId, $uid, now()]);
@@ -1405,6 +1432,13 @@ function game_on_workout(array $user, int $workoutId, int $points): string
         $boss = game_boss_public();
         $team = game_team_of($uid);
         $tboss = $team ? game_boss_team((int)$team['id']) : null;
+        // Damage from workouts that were deleted after the boss was already dead is paid back before new hits count.
+        $debt = game_debt_get($uid);
+        if ($debt > 0) {
+            $pay = min($debt, $dmg);
+            $dmg -= $pay;
+            game_debt_add($uid, -$pay);
+        }
         q('UPDATE game_hits SET damage = ?, coins = ?, boss_id = ?, tboss_id = ? WHERE workout_id = ?',
           [$dmg, $coins, $boss['id'] ?? null, $tboss['id'] ?? null, $workoutId]);
         q('UPDATE game_wallet SET dmg_total = dmg_total + ? WHERE user_id = ?', [$dmg, $uid]);
@@ -1442,11 +1476,16 @@ function game_on_delete(int $workoutId): void
         if (!$h) {
             return;
         }
+        $owed = false;
         foreach ([$h['boss_id'], $h['tboss_id']] as $bid) {
             if (!$bid) {
                 continue;
             }
             $b = row("SELECT id, max_hp FROM bosses WHERE id = ? AND status = 'active'", [$bid]);
+            if (!$b && (int)$h['damage'] > 0 && empty($owed)) {
+                $owed = true;
+                game_debt_add((int)$h['user_id'], (int)$h['damage']);   // boss already dead or gone: the damage was spent, so deleting does not refund it
+            }
             if ($b) {
                 q('UPDATE boss_hits SET damage = GREATEST(0, damage - ?), hits = GREATEST(0, hits - 1) WHERE boss_id = ? AND user_id = ?', [$h['damage'], $bid, $h['user_id']]);
                 q('UPDATE bosses SET hp = LEAST(max_hp, hp + ?) WHERE id = ?', [$h['damage'], $bid]);
@@ -1731,11 +1770,13 @@ function game_boss_card(?array $b, string $mode = 'full', ?int $myDamage = null)
 {
     if (!$b) {
         $last = row("SELECT * FROM bosses WHERE team_id IS NULL AND status = 'dead' ORDER BY id DESC LIMIT 1");
+        $back = $last && $last['ended_at'] ? strtotime((string)$last['ended_at']) + (int)game_cfg('respawn_hours') * 3600 : 0;
+        $left = $back > time() ? game_fmt_left(date('Y-m-d H:i:s', $back)) : '';
         ?>
 <div class="gboss gb-<?= e($mode) ?> gb-resting">
   <div class="gb-art"><span class="gb-emoji">🏆</span></div>
   <div class="gb-info"><div class="gb-name"><?= $last ? e($last['name']) . ' was defeated!' : 'A new boss is on its way' ?></div>
-    <div class="gb-meta">The next one arrives within hours. Keep training.</div></div>
+    <div class="gb-meta"><?= $left !== '' ? 'Next boss in <b>' . e($left) . '</b>. Keep training.' : 'The next one arrives any moment. Keep training.' ?></div></div>
 </div>
 <?php
         return;

@@ -227,6 +227,25 @@ if ($showWorkouts && preg_match('/^(\d+),(\d+)$/', (string)setting('ba:' . $pid,
 </div>
 <?php endif; ?>
 
+<?php if ($showWorkouts):
+    $mst = muscle_stats($pid); $mnames = muscle_regions(); $mord = array_keys($mnames);
+    usort($mord, fn($a, $b) => [$mst['lv'][$b], $mst['xp'][$b]] <=> [$mst['lv'][$a], $mst['xp'][$a]]);
+    $mshow = array_values(array_filter($mord, fn($m) => $mst['xp'][$m] >= 10));
+    if ($mshow): ?>
+<div class="card mlcard">
+  <h3>Muscle levels</h3>
+  <?php foreach (array_slice($mshow, 0, 6) as $m):
+      $mlv = $mst['lv'][$m]; $mlo = muscle_xp_for($mlv); $mhi = muscle_xp_for($mlv + 1);
+      $mp = (int)round(($mst['xp'][$m] - $mlo) / max(1, $mhi - $mlo) * 100); ?>
+  <div class="ml-row">
+    <div class="ml-top"><b><?= e($mnames[$m]) ?></b><span>Level <?= $mlv ?></span></div>
+    <div class="ml-bar"><i style="width:<?= max(0, min(100, $mp)) ?>%"></i></div>
+  </div>
+  <?php endforeach; ?>
+  <?php if ($isMe): ?><p class="small" style="margin:.6rem 0 0"><a href="<?= e(url('muscles')) ?>">See all muscles</a></p><?php endif; ?>
+</div>
+<?php endif; endif; ?>
+
 <?php if ($showWorkouts): ?>
 <div class="card heatcard center">
   <h3>Muscle heat map</h3>

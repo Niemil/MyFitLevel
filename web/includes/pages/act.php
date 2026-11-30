@@ -270,6 +270,22 @@ switch ($action) {
         }
         break;
 
+    case 'bw_quick':
+        bw_ensure();
+        if (!empty($_POST['same'])) {
+            q('UPDATE users SET bw_updated = ? WHERE id = ?', [now(), $uid]);
+        } else {
+            $v = (float)str_replace(',', '.', trim((string)($_POST['bodyweight'] ?? '')));
+            $kg = $u['unit'] === 'lb' ? $v / LB_PER_KG : $v;
+            if ($kg >= 20 && $kg <= 400) {
+                q('UPDATE users SET bodyweight_kg = ?, bw_updated = ? WHERE id = ?', [round($kg, 1), now(), $uid]);
+                flash('Weight updated.');
+            } else {
+                flash('That weight does not look right.', 'err');
+            }
+        }
+        redirect('today');
+
     case 'workout_delete':
         $wid = (int)($_POST['workout_id'] ?? 0);
         delete_workout($wid, $uid);

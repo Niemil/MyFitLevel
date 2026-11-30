@@ -21,6 +21,50 @@ function prof_look_ensure(): void
     set_setting('prof_look_ok', '1');
 }
 
+/** Bodyweight reminder columns: when the weight was last updated and how many weeks until we ask again (0 = off). */
+function bw_ensure(): void
+{
+    static $done = false;
+    if ($done || setting('bw_remind_ok') === '1') { $done = true; return; }
+    $done = true;
+    if (!row("SHOW COLUMNS FROM users LIKE 'bw_updated'")) {
+        q("ALTER TABLE users ADD COLUMN bw_updated DATETIME NULL, ADD COLUMN bw_remind TINYINT UNSIGNED NOT NULL DEFAULT 4");
+        q("UPDATE users SET bw_updated = ? WHERE bodyweight_kg IS NOT NULL", [now()]);
+    }
+    set_setting('bw_remind_ok', '1');
+}
+
+/** Small card on Today: asks for a fresh bodyweight when it is older than the member's chosen interval. */
+function bw_reminder_card(array $u): void
+{
+    bw_ensure();
+    $r = row('SELECT bodyweight_kg, bw_updated, bw_remind, unit, created_at FROM users WHERE id = ?', [(int)$u['id']]);
+    if (!$r || (int)$r['bw_remind'] === 0 || !$r['bodyweight_kg']) {
+        return;
+    }
+    $age = time() - (int)strtotime((string)($r['bw_updated'] ?: $r['created_at']));
+    if ($age < (int)$r['bw_remind'] * 7 * 86400) {
+        return;
+    }
+    $lb = $r['unit'] === 'lb';
+    $cur = fmt_num($lb ? (float)$r['bodyweight_kg'] * LB_PER_KG : (float)$r['bodyweight_kg'], 1);
+    ?>
+<div class="card bwcard">
+  <b>Time to update your weight?</b>
+  <p class="muted small" style="margin:.2rem 0 .6rem">Bodyweight exercises and squats use it for points. Last saved: <?= e($cur) ?> <?= $lb ? 'lb' : 'kg' ?>.</p>
+  <form method="post" action="<?= e(url('act/bw_quick')) ?>" class="commentform">
+    <?= csrf_field() ?>
+    <input name="bodyweight" inputmode="decimal" placeholder="<?= e($cur) ?>" aria-label="Bodyweight" required>
+    <button class="btn small" type="submit">Update</button>
+  </form>
+  <form method="post" action="<?= e(url('act/bw_quick')) ?>" style="margin-top:.4rem">
+    <?= csrf_field() ?><input type="hidden" name="same" value="1">
+    <button class="btn ghost small" type="submit">Still the same</button>
+  </form>
+</div>
+<?php
+}
+
 /** Icons a member chose to hide next to their name: [username => ['team','role',...]] */
 function name_icons_hidden(string $username): array
 {

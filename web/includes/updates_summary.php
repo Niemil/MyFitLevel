@@ -5,6 +5,11 @@
  * Format: ['YYYY-MM-DD', 'Headline', ['point', ...]]
  */
 return [
+    ['2026-11-30', 'Muscle levels, weight reminder and boss timer', [
+        'Your muscle levels show on your profile.',
+        'A reminder to update your weight, with your own interval in Settings.',
+        'A countdown to the next boss, and only the last 24 hours of workouts hit the boss.',
+    ]],
     ['2026-11-28', 'Fairer squats', [
         'Add 1 to 3 photos to your workouts.',
         'Pick your hero as your avatar, and choose which icons show next to your name, in Settings.',

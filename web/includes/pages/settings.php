@@ -24,6 +24,11 @@ if (is_post()) {
         $vis = in_array($_POST['visibility'] ?? '', ['public', 'members', 'followers'], true) ? $_POST['visibility'] : 'public';
         $pre = in_array($_POST['prefill'] ?? '', ['first', 'all', 'none'], true) ? $_POST['prefill'] : 'first';
         $skin = isset(skin_list()[$_POST['skin'] ?? '']) ? (string)$_POST['skin'] : 'auto';
+        bw_ensure();
+        $rem = (int)($_POST['bw_remind'] ?? 4);
+        $rem = in_array($rem, [0, 1, 2, 4, 8], true) ? $rem : 4;
+        $bwChanged = $bw !== null && ($u['bodyweight_kg'] === null || abs((float)$u['bodyweight_kg'] - $bw) > 0.05);
+        q('UPDATE users SET bw_remind = ?' . ($bwChanged ? ', bw_updated = ?' : '') . ' WHERE id = ?', $bwChanged ? [$rem, now(), $uid] : [$rem, $uid]);
         q('UPDATE users SET display_name = ?, bio = ?, unit = ?, bodyweight_kg = ?, visibility = ?, share_public = ?, prefill = ?, skin = ? WHERE id = ?',
           [$dn ?: null, $bio ?: null, $unit, $bw, $vis, $vis === 'followers' ? 0 : 1, $pre, $skin, $uid]);
         flash('Settings saved.');
@@ -141,6 +146,14 @@ layout_header('Settings');
       <label>Bodyweight <small class="muted">(for pull-ups, push-ups, etc.)</small>
         <input name="bodyweight" inputmode="decimal" value="<?= e($bwShow) ?>" placeholder="75"></label>
     </div>
+    <?php bw_ensure(); $bwRem = (int)val('SELECT bw_remind FROM users WHERE id = ?', [$uid]); ?>
+    <label>Remind me to update my weight
+      <select name="bw_remind">
+        <?php foreach ([1 => 'Every week', 2 => 'Every 2 weeks', 4 => 'Every 4 weeks', 8 => 'Every 8 weeks', 0 => 'Never'] as $k => $lbl): ?>
+        <option value="<?= $k ?>" <?= $bwRem === $k ? 'selected' : '' ?>><?= e($lbl) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
     <label>Who can see my workouts and posts
       <select name="visibility">
         <option value="public" <?= $u['visibility'] === 'public' ? 'selected' : '' ?>>Everyone (public, also people who aren't logged in)</option>

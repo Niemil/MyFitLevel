@@ -377,7 +377,10 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
   </header>
   <?php if (!empty($w['title'])): ?><h3 class="wtitle"><?= e($w['title']) ?></h3><?php endif; ?>
   <?= !empty($w['images']) ? photo_grid($w['images']) : '' ?>
+  <?php if (!empty($w['notes'])): ?><p class="notes"><?= nl2br(e($w['notes'])) ?></p><?php endif; ?>
   <?php
+  $volKg = (float)($w['volume_kg'] ?? 0);
+  $volTxt = $volKg > 0 ? number_format($unit === 'lb' ? $volKg * LB_PER_KG : $volKg, 0) . ' ' . $unit . ' total' : '';
   $nSets = 0;
   foreach ($w['exercises'] as $ex0) { $nSets += count($ex0['sets']); }
   $fold = !$full && count($w['exercises']) > 0;
@@ -385,9 +388,11 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
       $exNames = array_map(fn($x) => $x['name'], $w['exercises']);
   ?>
   <details class="exfold">
-    <summary><span class="exsum"><b><?= e(pluralize(count($w['exercises']), 'exercise')) ?></b> · <?= e(pluralize($nSets, 'set')) ?>
+    <summary><span class="exsum"><b><?= e(pluralize(count($w['exercises']), 'exercise')) ?></b> · <?= e(pluralize($nSets, 'set')) ?><?= $volTxt !== '' ? ' · ' . e($volTxt) : '' ?>
       <small class="muted"><?= e(implode(', ', array_slice($exNames, 0, 3))) ?><?= count($exNames) > 3 ? '…' : '' ?></small></span>
       <span class="exmore">Show</span></summary>
+  <?php elseif ($volTxt !== ''): ?>
+  <p class="wvol"><b><?= e(pluralize($nSets, 'set')) ?></b> · <?= e($volTxt) ?></p>
   <?php endif; ?>
   <div class="exlist">
   <?php foreach ($w['exercises'] as $ex): ?>
@@ -395,7 +400,7 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
       <div class="exname"><?= e($ex['name']) ?>
         <?php foreach ($ex['sets'] as $s) { if ($s['is_pr']) { echo '<span class="pr" title="Personal record">PR</span>'; break; } } ?>
       </div>
-      <?php if (!empty($ex['note'])): ?><div class="exnote">📝 <?= e($ex['note']) ?></div><?php endif; ?>
+      <?php if (!empty($ex['note'])): ?><div class="exnote"><?= e($ex['note']) ?></div><?php endif; ?>
       <div class="sets">
         <?php
         $parts = [];
@@ -416,7 +421,6 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
   <?php endforeach; ?>
   </div>
   <?php if ($fold): ?></details><?php endif; ?>
-  <?php if ($full && !empty($w['notes'])): ?><p class="notes"><?= nl2br(e($w['notes'])) ?></p><?php endif; ?>
   <footer class="wfoot">
     <?php if ($viewer): ?>
     <form method="post" action="<?= e(url('act/props')) ?>" data-ajax class="inl">

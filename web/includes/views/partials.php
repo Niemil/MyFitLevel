@@ -185,6 +185,7 @@ function layout_header(string $title, string $active = '', array $meta = []): vo
           <a href="<?= e(url('character')) ?>" style="--c:#62ccff"><?= icon('user') ?><span>Character</span></a>
           <a href="<?= e(url('boosts')) ?>" style="--c:#ffd35e"><?= icon('sparkle') ?><span>Boosts</span></a>
           <a href="<?= e(url('levels')) ?>" style="--c:#ff8787"><?= icon('chart') ?><span>Levels</span></a>
+          <a href="<?= e(url('supporter')) ?>" style="--c:#ff7a8a"><?= icon('heart') ?><span>Supporter</span></a>
           <a href="<?= e(url('settings')) ?>" style="--c:#adb5bd"><?= icon('cog') ?><span>Settings</span></a>
         </div>
         <?php $isStaff = is_staff($u); if ($isStaff || $u['is_admin']): $nRep = $isStaff ? (int)val("SELECT COUNT(*) FROM reports WHERE status = 'open'") : 0; ?>

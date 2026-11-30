@@ -9,6 +9,7 @@ function me(): ?array
     }
     $user = null;
     ban_sweep();
+    referral_sweep();
     $id = (int)($_SESSION['uid'] ?? 0);
     if (!$id && !empty($_COOKIE['fitrem']) && is_string($_COOKIE['fitrem'])) {
         $rid = remember_login();

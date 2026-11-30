@@ -40,6 +40,9 @@ if (is_post() && $open) {
         q('INSERT INTO users (username, email, password_hash, unit, created_at, referred_by, timezone) VALUES (?,?,?,?,?,?,?)',
           [$f['username'], $f['email'] ?: null, password_hash($pass, PASSWORD_DEFAULT), $unit, now(), $refUser['id'] ?? null, valid_tz($tzIn) ? $tzIn : null]);
         $id = (int)db()->lastInsertId();
+        if (!empty($refUser['id']) && (int)$refUser['id'] !== $id) {
+            referral_signup($id, (int)$refUser['id']);
+        }
         if ($f['email'] !== '') {
             mail_user_verify(row('SELECT * FROM users WHERE id = ?', [$id]));
         }

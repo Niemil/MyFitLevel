@@ -26,6 +26,7 @@ layout_header('Notifications');
           case 'event_comment': $msg = '<a href="' . e(url('event?k=' . rawurlencode((string)$n['text']))) . '#comments">' . $who . ' commented on your update</a>'; break;
           case 'dm':      $msg = '<a href="' . e(url('messages/' . $n['username'])) . '">' . $who . ' sent you a message</a>'; break;
           case 'follow':  $msg = "$who started following you"; break;
+          case 'supporter': $msg = '<a href="' . e(url('supporter')) . '">' . e((string)$n['text']) . '</a>'; break;
           case 'boss': $msg = '<a href="' . e(url('boss')) . '">' . e((string)$n['text']) . '</a>'; break;
           case 'team': $msg = '<a href="' . e(url('teams')) . '">' . e((string)$n['text']) . '</a>'; break;
           case 'feedback': $msg = '<a href="' . e(url('admin?tab=feedback')) . '">' . e((string)$n['text']) . '</a>'; break;

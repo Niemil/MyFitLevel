@@ -9,7 +9,7 @@ declare(strict_types=1);
 function supporter_ensure(): void
 {
     static $done = false;
-    if ($done || setting('supporter_ok1') === '1') { $done = true; return; }
+    if ($done || setting('supporter_ok2') === '1') { $done = true; return; }
     $done = true;
     try {
         $has = fn(string $c) => (int)val("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?", [$c]);
@@ -23,7 +23,10 @@ function supporter_ensure(): void
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, days INT NOT NULL,
             source VARCHAR(12) NOT NULL DEFAULT 'admin', created_at DATETIME NOT NULL, KEY idx_sl (user_id, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        set_setting('supporter_ok1', '1');
+        if (!$has('ref_due')) {
+            q('ALTER TABLE users ADD COLUMN ref_due DATETIME NULL, ADD KEY idx_ref_due (ref_due)');
+        }
+        set_setting('supporter_ok2', '1');
     } catch (Throwable $e) {
         error_log('supporter_ensure: ' . $e->getMessage());
         $done = false;
@@ -112,4 +115,57 @@ function supporter_pkg_claim(int $uid): string
         q('UPDATE game_wallet SET coin_boost_pct = 20, coin_boost_until = ? WHERE user_id = ?', [date('Y-m-d H:i:s', time() + 168 * 3600), $uid]);
     }
     return '500 coins and a 7-day Fortune Tonic';
+}
+
+/* ================= Referrals =================
+ * Someone joins through your link: you get 30 supporter days at once. When their first 30 days are over, and every 15 days
+ * after that, you get 15 more days as long as they are still active. Referral days never reach more than 60 days ahead.
+ */
+const REF_SIGNUP_DAYS = 30;
+const REF_EXTEND_DAYS = 15;
+const REF_MAX_AHEAD_DAYS = 60;
+
+/** Active enough: trained in the last 7 days and at least 3 times in the last 28 days. */
+function referral_member_active(int $uid): bool
+{
+    $w7 = (int)val('SELECT COUNT(*) FROM workouts WHERE user_id = ? AND performed_at >= ?', [$uid, date('Y-m-d H:i:s', time() - 7 * 86400)]);
+    if ($w7 < 1) { return false; }
+    return (int)val('SELECT COUNT(*) FROM workouts WHERE user_id = ? AND performed_at >= ?', [$uid, date('Y-m-d H:i:s', time() - 28 * 86400)]) >= 3;
+}
+
+/** Gives referral days unless the member is already more than 60 days ahead. Returns true if given. */
+function referral_give(int $referrer, int $days, string $why): bool
+{
+    if ($referrer <= 0 || supporter_until($referrer) > time() + REF_MAX_AHEAD_DAYS * 86400) { return false; }
+    supporter_add($referrer, $days, 'referral');
+    try { notify($referrer, null, 'supporter', null, $why); } catch (Throwable $e) {}
+    return true;
+}
+
+/** Called right after someone signs up through a link. */
+function referral_signup(int $newUid, int $referrer): void
+{
+    supporter_ensure();
+    q('UPDATE users SET ref_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + REF_SIGNUP_DAYS * 86400), $newUid]);
+    referral_give($referrer, REF_SIGNUP_DAYS, 'Someone joined through your link. You got ' . REF_SIGNUP_DAYS . ' supporter days.');
+}
+
+/** Pays the 15-day extensions that are due (at most once an hour, a few at a time). */
+function referral_sweep(): void
+{
+    if ((int)setting('ref_sweep', '0') > time() - 3600) { return; }
+    set_setting('ref_sweep', (string)time());
+    supporter_ensure();
+    foreach (rows('SELECT u.id, u.referred_by, u.ref_due, u.created_at, u.is_banned FROM users u WHERE u.ref_due IS NOT NULL AND u.ref_due <= ? LIMIT 100', [now()]) as $r) {
+        $id = (int)$r['id'];
+        if ($r['is_banned'] || !$r['referred_by'] || strtotime((string)$r['created_at']) < time() - 400 * 86400) {
+            q('UPDATE users SET ref_due = NULL WHERE id = ?', [$id]);
+        } elseif (referral_member_active($id)) {
+            $next = max(strtotime((string)$r['ref_due']) + REF_EXTEND_DAYS * 86400, time() + 86400);
+            q('UPDATE users SET ref_due = ? WHERE id = ?', [date('Y-m-d H:i:s', $next), $id]);
+            referral_give((int)$r['referred_by'], REF_EXTEND_DAYS, 'A friend you invited is still active. You got ' . REF_EXTEND_DAYS . ' more supporter days.');
+        } else {
+            q('UPDATE users SET ref_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + 3 * 86400), $id]);   // look again in a few days
+        }
+    }
 }

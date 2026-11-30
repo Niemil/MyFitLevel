@@ -58,7 +58,7 @@ function ai_add_spend(float $kr): void
 function ai_usage_ensure(): void
 {
     static $done = false;
-    if ($done || setting('ai_usage_ok2') === '1') { $done = true; return; }
+    if ($done || setting('ai_usage_ok3') === '1') { $done = true; return; }
     $done = true;
     if (!(int)val("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'ai_off'")) {
         q('ALTER TABLE users ADD COLUMN ai_off TINYINT(1) NOT NULL DEFAULT 0');
@@ -71,7 +71,12 @@ function ai_usage_ensure(): void
         created_at DATETIME NOT NULL,
         KEY idx_user (user_id, created_at), KEY idx_time (created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    set_setting('ai_usage_ok2', '1');
+    foreach (['ai_week_on', 'ai_month_on', 'ai_note_on'] as $col) {
+        if (!(int)val("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?", [$col])) {
+            q('ALTER TABLE users ADD COLUMN ' . $col . ' TINYINT(1) NOT NULL DEFAULT 0');
+        }
+    }
+    set_setting('ai_usage_ok3', '1');
 }
 
 /** Tells the next ai_call() which member and feature it is for (for the usage log and the per-member limit). */
@@ -323,7 +328,7 @@ function ai_stuck_lift(int $uid): ?string
 function ai_week_note(array $u): string
 {
     $uid = (int)$u['id'];
-    $mon = strtotime('monday this week');
+    $mon = strtotime('monday this week', time() - 12 * 3600);   // a new recap shows from Monday 12:00, until then last week's stays
     $from = date('Y-m-d', $mon - 7 * 86400);
     $to = date('Y-m-d', $mon);
     $st = row('SELECT COUNT(*) n, COALESCE(SUM(points),0) pts, COALESCE(SUM(set_count),0) sets FROM workouts WHERE user_id = ? AND performed_at >= ? AND performed_at < ?', [$uid, $from, $to]);
@@ -357,6 +362,7 @@ function ai_text_card(string $title, string $t): void
 
 function ai_week_card(array $u): void
 {
+    if (empty($u['ai_week_on'])) { return; }
     $t = ai_week_note($u);
     if ($t !== '') {
         ai_text_card('Your week', $t);
@@ -422,13 +428,14 @@ function ai_month_note(array $u): string
     }
     $goal = (string)($u['goal'] ?? '');
     $facts = "Last 30 days: {$st['n']} workouts, {$st['sets']} sets, $prs personal records.\nSets per body area: " . implode('; ', $areas) . '.' . ($goal !== '' ? "\nTheir stated goal: $goal." : '');
-    return ai_note($uid, 'month', date('Y-m'),
+    return ai_note($uid, 'month', date('Y-m', time() - 12 * 3600),
         AI_VOICE . 'Act as an experienced personal trainer reviewing the member\'s month in max 55 words. Mention what went well, point out any body area that is clearly behind the others (if any) and give one concrete suggestion for the next month. If the goal is fat loss you may mention that tracking food and fasting at snakediet.org can help, but only in one short clause.',
         $facts, 230, 2);
 }
 
 function ai_month_card(array $u): void
 {
+    if (empty($u['ai_month_on'])) { return; }
     $t = ai_month_note($u);
     if ($t !== '') {
         ai_text_card('Your month', $t);

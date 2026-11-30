@@ -51,7 +51,7 @@ layout_header('Workout', $u ? 'feed' : '');
 </section>
 <?php endif; ?>
 <?php workout_card($w, $u, true); ?>
-<?php if ($u && (int)$w['user_id'] === $uid && $w['created_at'] > date('Y-m-d H:i:s', strtotime('-2 days'))): $aiN = ai_workout_note($u, $w); if ($aiN !== ''): ?>
+<?php if ($u && !empty($u['ai_note_on']) && (int)$w['user_id'] === $uid && $w['created_at'] > date('Y-m-d H:i:s', strtotime('-2 days'))): $aiN = ai_workout_note($u, $w); if ($aiN !== ''): ?>
 <div class="card aicard"><b>Coach note</b><p style="margin:.3rem 0 0"><?= e($aiN) ?></p></div>
 <?php endif; endif; ?>
 <?php if ($u && (int)$w['user_id'] === $uid):

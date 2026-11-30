@@ -12,8 +12,15 @@ if (is_post()) {
 
     if ($do === 'ai_pref') {
         ai_usage_ensure();
-        q('UPDATE users SET ai_off = ? WHERE id = ?', [empty($_POST['ai_on']) ? 1 : 0, $uid]);
-        flash(empty($_POST['ai_on']) ? 'AI help is off for you.' : 'AI help is on.');
+        $new = ['ai_off' => empty($_POST['ai_on']) ? 1 : 0, 'ai_week_on' => empty($_POST['ai_week_on']) ? 0 : 1, 'ai_month_on' => empty($_POST['ai_month_on']) ? 0 : 1, 'ai_note_on' => empty($_POST['ai_note_on']) ? 0 : 1];
+        q('UPDATE users SET ai_off = ?, ai_week_on = ?, ai_month_on = ?, ai_note_on = ? WHERE id = ?', [$new['ai_off'], $new['ai_week_on'], $new['ai_month_on'], $new['ai_note_on'], $uid]);
+        $fresh = row('SELECT * FROM users WHERE id = ?', [$uid]);
+        if (!$new['ai_off'] && $fresh) {
+            // switching a recap on makes the first one right away, then it follows the calendar (weekly from Monday 12:00, monthly from the 1st at 12:00)
+            if ($new['ai_week_on'] && empty($u['ai_week_on'])) { ai_week_note($fresh); }
+            if ($new['ai_month_on'] && empty($u['ai_month_on'])) { ai_month_note($fresh); }
+        }
+        flash($new['ai_off'] ? 'AI help is off for you.' : 'AI settings saved.');
         redirect('settings#ai');
     }
 
@@ -223,10 +230,13 @@ layout_header('Settings');
 <?php if (setting('ai_usage_ok2') === '1' || ai_conf()['key'] !== ''): ai_usage_ensure(); ?>
 <div class="card" id="ai">
   <h3>AI help</h3>
-  <p class="muted small" style="margin-top:0">Plans, coach tips and short recaps. Everyone gets a small daily and weekly amount, and the bars show how much you have used. Supporters get more.</p>
+  <p class="muted small" style="margin-top:0">Everything here is optional. Everyone gets a small daily and weekly amount, and the bars show how much you have used. Supporters get more.</p>
   <?= ai_quota_html($uid) ?>
   <form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="do" value="ai_pref">
-    <label class="check"><input type="checkbox" name="ai_on" value="1" <?= empty(me()['ai_off']) ? 'checked' : '' ?>> Use AI help</label>
+    <label class="check"><input type="checkbox" name="ai_on" value="1" <?= empty(me()['ai_off']) ? 'checked' : '' ?>> Use AI help (workout plans, ideas and coach tips when you ask)</label>
+    <label class="check"><input type="checkbox" name="ai_week_on" value="1" <?= !empty(me()['ai_week_on']) ? 'checked' : '' ?>> Weekly recap <small class="muted">(first one right away, then every Monday after 12:00)</small></label>
+    <label class="check"><input type="checkbox" name="ai_month_on" value="1" <?= !empty(me()['ai_month_on']) ? 'checked' : '' ?>> Monthly review <small class="muted">(first one right away, then on the 1st after 12:00)</small></label>
+    <label class="check"><input type="checkbox" name="ai_note_on" value="1" <?= !empty(me()['ai_note_on']) ? 'checked' : '' ?>> A short note after each workout</label>
     <button class="btn" type="submit">Save</button>
   </form>
 </div>

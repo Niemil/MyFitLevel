@@ -1247,3 +1247,4 @@ html.fx-calm .f-aura,.nomotion .f-aura{animation:none}
 .dz-ico svg{width:28px;height:28px}.dz-t{font-weight:700}.dz-s{font-size:.82rem}
 .wph-new{display:flex;gap:.5rem;margin-top:.5rem}.wph-new img{width:72px;height:72px;object-fit:cover;border-radius:8px}
 .planlist{padding-left:1.1rem;margin:.2rem 0 .8rem}.planlist li{margin:.25rem 0}
+.aicard{border-left:3px solid var(--brand,#6c63ff)}

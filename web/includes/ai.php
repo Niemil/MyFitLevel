@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 function ai_conf(): array
 {
-    $d = ['key' => '', 'model' => 'claude-haiku-4-5', 'cap_kr' => 5.0, 'per_day' => 3, 'on' => 1];
+    $d = ['url' => 'https://api.anthropic.com/v1/messages', 'key' => '', 'model' => 'claude-haiku-4-5', 'cap_kr' => 5.0, 'per_day' => 3, 'on' => 1];
     $f = APP_ROOT . '/config/ai.json';
     if (is_file($f)) {
         $j = json_decode((string)file_get_contents($f), true);
@@ -65,7 +65,7 @@ function ai_call(string $system, string $user, int $maxTokens = 900): array
     if (!function_exists('curl_init')) {
         return ['ok' => false, 'text' => '', 'error' => 'The server cannot reach the AI service.'];
     }
-    $ch = curl_init('https://api.anthropic.com/v1/messages');
+    $ch = curl_init((string)$c['url']);
     curl_setopt_array($ch, [
         CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 40, CURLOPT_CONNECTTIMEOUT => 8,
         CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-api-key: ' . $c['key'], 'anthropic-version: 2023-06-01'],
@@ -142,4 +142,118 @@ function ai_plan(array $u, string $goal, int $days, int $minutes, string $gear, 
         return ['ok' => false, 'text' => '', 'error' => 'Could not build a plan this time. Try again.'];
     }
     return ['ok' => true, 'plan' => $out, 'error' => ''];
+}
+
+/* ================= Short AI notes: workout comment and weekly recap (cached, one call each) ================= */
+
+function ai_notes_ensure(): void
+{
+    static $done = false;
+    if ($done || setting('ai_notes_ok') === '1') { $done = true; return; }
+    $done = true;
+    q("CREATE TABLE IF NOT EXISTS ai_notes (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        kind VARCHAR(12) NOT NULL,
+        ref VARCHAR(20) NOT NULL,
+        body TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        UNIQUE KEY uq_note (user_id, kind, ref)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    set_setting('ai_notes_ok', '1');
+}
+
+/** Returns a cached note, or makes it once. Nothing is made when AI is off, over budget or the member hit the daily limit. */
+function ai_note(int $uid, string $kind, string $ref, string $system, string $facts, int $maxTokens, int $perDay): string
+{
+    ai_notes_ensure();
+    $have = val('SELECT body FROM ai_notes WHERE user_id = ? AND kind = ? AND ref = ?', [$uid, $kind, $ref]);
+    if ($have !== null && $have !== false) {
+        return (string)$have;
+    }
+    if (!ai_ready() || !ai_budget_left() || !rate_ok('ainote:' . $uid, $perDay, 86400)) {
+        return '';
+    }
+    rate_hit('ainote:' . $uid);
+    $r = ai_call($system, $facts, $maxTokens);
+    if (!$r['ok'] || $r['text'] === '') {
+        return '';
+    }
+    $t = clean_text($r['text'], 600);
+    q('INSERT IGNORE INTO ai_notes (user_id, kind, ref, body, created_at) VALUES (?,?,?,?,?)', [$uid, $kind, $ref, $t, now()]);
+    return $t;
+}
+
+const AI_VOICE = "You are a friendly, honest gym buddy inside a fitness tracker. Plain text only, no emoji, no markdown, no medical advice. Be specific to the numbers you are given and never invent facts. ";
+
+/** One or two sentences about a finished workout. */
+function ai_workout_note(array $u, array $w): string
+{
+    $lines = [];
+    foreach ($w['exercises'] as $ex) {
+        $best = null;
+        $pr = false;
+        foreach ($ex['sets'] as $s) {
+            if (!empty($s['is_warmup'])) { continue; }
+            $v = (float)($s['weight_kg'] ?? 0) * max(1, (int)($s['reps'] ?? 1));
+            if ($best === null || $v > $best[0]) { $best = [$v, $s]; }
+            $pr = $pr || !empty($s['is_pr']);
+        }
+        if ($best) {
+            $s = $best[1];
+            $lines[] = $ex['name'] . ': ' . count($ex['sets']) . ' sets, best ' . ($s['weight_kg'] !== null ? round((float)$s['weight_kg'], 1) . ' kg x ' : '') . (int)($s['reps'] ?? 0) . ($pr ? ' (new personal record)' : '');
+        }
+    }
+    $facts = 'Workout "' . ($w['title'] ?: 'Workout') . '", ' . (int)$w['points'] . " points, level " . (int)$u['level'] . ".\n" . implode("\n", array_slice($lines, 0, 8));
+    return ai_note((int)$u['id'], 'workout', (string)$w['id'],
+        AI_VOICE . 'Write 1 or 2 short sentences (max 35 words) reacting to this workout: praise something real, and if useful one small tip for next time.', $facts, 110, 8);
+}
+
+/** A stuck lift: trained at least 3 times in the last 4 weeks, but the best estimated 1RM is no higher than before. */
+function ai_stuck_lift(int $uid): ?string
+{
+    $r = row("SELECT e.name,
+        MAX(CASE WHEN w.performed_at >= ? THEN s.weight_kg * (1 + s.reps / 30) END) recent,
+        MAX(CASE WHEN w.performed_at < ? AND w.performed_at >= ? THEN s.weight_kg * (1 + s.reps / 30) END) older,
+        COUNT(DISTINCT CASE WHEN w.performed_at >= ? THEN w.id END) sessions
+        FROM workout_sets s JOIN workouts w ON w.id = s.workout_id JOIN exercises e ON e.id = s.exercise_id
+        WHERE s.user_id = ? AND s.is_warmup = 0 AND s.weight_kg > 0 AND s.reps > 0 AND e.kind = 'weight' AND w.performed_at >= ?
+        GROUP BY e.id HAVING sessions >= 3 AND older IS NOT NULL AND recent <= older * 1.005 ORDER BY sessions DESC LIMIT 1",
+        [date('Y-m-d', strtotime('-28 days')), date('Y-m-d', strtotime('-28 days')), date('Y-m-d', strtotime('-90 days')), date('Y-m-d', strtotime('-28 days')), $uid, date('Y-m-d', strtotime('-90 days'))]);
+    return $r ? (string)$r['name'] : null;
+}
+
+/** Recap of last week, made once per week on first visit. Empty when there was no workout. */
+function ai_week_note(array $u): string
+{
+    $uid = (int)$u['id'];
+    $mon = strtotime('monday this week');
+    $from = date('Y-m-d', $mon - 7 * 86400);
+    $to = date('Y-m-d', $mon);
+    $st = row('SELECT COUNT(*) n, COALESCE(SUM(points),0) pts, COALESCE(SUM(set_count),0) sets FROM workouts WHERE user_id = ? AND performed_at >= ? AND performed_at < ?', [$uid, $from, $to]);
+    if (!$st || (int)$st['n'] === 0) {
+        return '';
+    }
+    $prev = row('SELECT COUNT(*) n, COALESCE(SUM(points),0) pts FROM workouts WHERE user_id = ? AND performed_at >= ? AND performed_at < ?', [$uid, date('Y-m-d', $mon - 14 * 86400), $from]);
+    $prs = (int)val('SELECT COUNT(*) FROM workout_sets s JOIN workouts w ON w.id = s.workout_id WHERE s.user_id = ? AND s.is_pr = 1 AND w.performed_at >= ? AND w.performed_at < ?', [$uid, $from, $to]);
+    $stuck = ai_stuck_lift($uid);
+    $facts = "Last week: {$st['n']} workouts, {$st['sets']} sets, {$st['pts']} points, $prs personal records. The week before: {$prev['n']} workouts, {$prev['pts']} points."
+        . ($stuck ? "\nThe lift \"$stuck\" has not gone up in about a month." : '');
+    return ai_note($uid, 'week', date('o-\WW', $mon),
+        AI_VOICE . 'Write a short recap of last week in max 60 words, 2 to 3 sentences. Compare with the week before if useful. ' . ($stuck ? 'End with one practical tip for the stuck lift (for example a lighter deload week, one more or fewer reps, or smaller weight jumps).' : 'End with one encouraging goal for this week.'),
+        $facts, 170, 3);
+}
+
+function ai_week_card(array $u): void
+{
+    $t = ai_week_note($u);
+    if ($t === '') {
+        return;
+    }
+    ?>
+<div class="card aicard">
+  <b>Your week</b>
+  <p style="margin:.3rem 0 0"><?= e($t) ?></p>
+</div>
+<?php
 }

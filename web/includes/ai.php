@@ -137,22 +137,24 @@ function ai_call(string $system, string $user, int $maxTokens = 900): array
  * Builds a workout plan from the member's answers. The AI may only use exercises from our library;
  * the result is saved as a routine so the logger can start it with one tap.
  */
-function ai_plan(array $u, string $goal, int $days, int $minutes, string $gear, string $notes): array
+function ai_plan(array $u, string $goal, int $days, int $minutes, string $gear, string $notes, string $extra = ''): array
 {
     ai_ctx((int)$u['id'], 'plan');
-    $ex = rows("SELECT id, name, equipment FROM exercises WHERE active = 1 AND kind IN ('weight','bodyweight') ORDER BY name");
+    $kinds = $extra !== '' ? "'weight','bodyweight','cardio'" : "'weight','bodyweight'";
+    $ex = rows("SELECT id, name, equipment FROM exercises WHERE active = 1 AND kind IN ($kinds) ORDER BY name");
     $list = [];
     foreach ($ex as $r) {
         $list[] = $r['id'] . ':' . $r['name'];
     }
     $sys = "You write safe, sensible gym workout plans. Reply with JSON only, no prose, in this shape: "
          . '{"title":"short name","days":[{"name":"Day name","items":[{"id":123,"sets":3,"reps":"8-10"}]}],"tip":"one short sentence"}. '
-         . "Use ONLY exercise ids from the list the user gives. 4 to 7 exercises per day. Beginner-friendly unless told otherwise. No medical advice.";
+         . "Use ONLY exercise ids from the list the user gives. 4 to 7 exercises per day. Beginner-friendly unless told otherwise. No medical advice."
+         . ($extra !== '' ? " This member wants to lose body fat. Keep heavy compound strength training as the base so they keep their muscle (do not turn it into only cardio), and add one or two short calorie-burning finishers per week that are fun and easy to stick to (for example incline walking, cycling, rowing or circuits) using cardio exercises from the list. Keep sessions realistic for a beginner. Never mention diets or calories in the tip beyond one short sentence." : '');
     $hist = [];
     foreach (coach_recent_lifts((int)$u['id'], 10) as $l) {
         $hist[] = $l['name'] . ': best recent set ' . round($l['kg'], 1) . ' kg x ' . $l['reps'] . ', ' . $l['sessions'] . ' sessions in 6 weeks';
     }
-    $usr = "Goal: $goal\nDays per week: $days\nMinutes per session: $minutes\nEquipment: $gear\nNotes: $notes\n"
+    $usr = "Goal: $goal\n" . ($extra !== '' ? $extra . "\n" : '') . "Days per week: $days\nMinutes per session: $minutes\nEquipment: $gear\nNotes: $notes\n"
          . ($hist ? "What this member has actually been lifting lately (build the plan around these, same movements first, sensible progression):\n" . implode("\n", $hist) . "\n" : '')
          . "\nExercises (id:name):\n" . implode("\n", $list);
     $r = ai_call($sys, $usr, 1400);
@@ -384,16 +386,21 @@ function ai_month_card(array $u): void
 }
 
 /** A calm pointer to snakediet.org for members who want to lose weight. */
+/** Small tip about snakediet.org: one line, the rest opens on tap. 18+ only wording. */
+function snake_tip(): void
+{
+    ?>
+<details class="snaketip">
+  <summary><b>Tip: track food on snakediet.org</b> <span class="muted">Free sister site.</span></summary>
+  <p class="muted small" style="margin:.5rem 0">Losing weight comes down to eating a bit less than you burn. snakediet.org is where you log food, try fasting windows (fewer, bigger meals can make it easier to eat less), and get help from an AI. If you have an Android phone, your steps and activity sync there too. For adults 18 and over.</p>
+  <a class="btn ghost small" href="https://snakediet.org" rel="noopener">Open snakediet.org</a>
+</details>
+<?php
+}
+
 function snake_card(array $u): void
 {
-    if (($u['goal'] ?? '') !== 'fatloss') {
-        return;
+    if (($u['goal'] ?? '') === 'fatloss') {
+        snake_tip();
     }
-    ?>
-<div class="card">
-  <b>Want to lose weight?</b>
-  <p class="muted small" style="margin:.3rem 0 .6rem">The sister site snakediet.org helps with fasting and food tracking, with an AI helper. It is free and connects to your MyFitLevel account.</p>
-  <a class="btn ghost small" href="https://snakediet.org" rel="noopener">Take a look</a>
-</div>
-<?php
 }

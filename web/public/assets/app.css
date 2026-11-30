@@ -1270,3 +1270,6 @@ html.fx-calm .f-aura,.nomotion .f-aura{animation:none}
 .coachline:last-of-type{border-bottom:0}
 .coachline small{color:var(--muted)}
 .coachcard a.small{display:inline-block;margin-top:6px}
+.fatbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:.4rem 0;background:var(--bg2)}.fatbox[hidden]{display:none}
+.snaketip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:.6rem 0}
+.snaketip summary{cursor:pointer;list-style:none}.snaketip summary::-webkit-details-marker{display:none}

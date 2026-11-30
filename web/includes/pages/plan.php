@@ -87,8 +87,40 @@ if (is_post()) {
     $days = max(1, min(6, (int)($_POST['days'] ?? 3)));
     $mins = max(20, min(120, (int)($_POST['mins'] ?? 60)));
     $notes = clean_text((string)($_POST['notes'] ?? ''), 300);
+    $exp = in_array($_POST['exp'] ?? '', ['Beginner', 'Some experience', 'Experienced'], true) ? (string)$_POST['exp'] : 'Beginner';
+    $extra = 'Experience: ' . $exp . '.';
+    $fat = '';
+    if ($goal === 'Lose fat') {
+        coach_ensure();
+        $unit = $u['unit'] ?? 'kg';
+        $cv = (float)str_replace(',', '.', (string)($_POST['cur_w'] ?? ''));
+        $tv = (float)str_replace(',', '.', (string)($_POST['tgt_w'] ?? ''));
+        $wks = max(4, min(52, (int)($_POST['weeks'] ?? 12)));
+        $cur = $unit === 'lb' ? $cv / LB_PER_KG : $cv;
+        $tgt = $unit === 'lb' ? $tv / LB_PER_KG : $tv;
+        if (empty($_POST['adult'])) {
+            flash('Weight-loss targets are only for adults. Tick the box to confirm you are 18 or older, or pick another goal.', 'err');
+            redirect('plan');
+        }
+        if ($cur >= 30 && $cur <= 300) {
+            q('UPDATE users SET bodyweight_kg = ?, bw_updated = ? WHERE id = ?', [round($cur, 1), now(), $uid]);
+            if ($tgt >= 30 && $tgt < $cur) {
+                q('UPDATE users SET goal_kg = ? WHERE id = ?', [round($tgt, 1), $uid]);
+                $rate = ($cur - $tgt) / $wks;
+                $safe = $cur * 0.01;
+                $extra .= ' Current weight ' . round($cur, 1) . ' kg, target ' . round($tgt, 1) . ' kg in ' . $wks . ' weeks.';
+                if ($rate > $safe) {
+                    $extra .= ' That pace is faster than the usual safe 0.5 to 1 percent of bodyweight per week, so keep the plan sensible and say in the tip that a slower pace is more realistic.';
+                    $fat = 'That is a fast pace (' . number_format($rate, 1) . ' kg a week). Most people do better with about ' . number_format($safe, 1) . ' kg a week or less, so the target may take longer.';
+                }
+            }
+        }
+        if ($fat !== '') { flash($fat); }
+        $extra .= ' Goal: fat loss while keeping muscle.';
+    }
     rate_hit('aiplan:' . $uid);
-    $r = ai_plan($u, $goal, $days, $mins, $gear, $notes);
+    $r = ai_plan($u, $goal, $days, $mins, $gear, $notes, $goal === 'Lose fat' ? $extra : '');
+    if ($goal !== 'Lose fat' && $exp !== 'Beginner') { /* experience is only sent with the fat-loss block for now */ }
     if ($r['ok']) {
         $plan = $r['plan'];
     } else {
@@ -147,10 +179,21 @@ layout_header('Workout plan', 'log');
   <h3 style="margin-top:0">Or plan my whole week</h3>
   <p class="muted" style="margin-top:0">Answer a few questions and get a plan made from our exercise library. Each day is saved as a routine you can start with one tap.</p>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="make">
-    <label>Goal <select name="goal"><?php foreach ($goals as $g): ?><option><?= e($g) ?></option><?php endforeach; ?></select></label>
+    <label>Goal <select name="goal" data-goal><?php $pre = ['fatloss' => 'Lose fat', 'strength' => 'Get stronger', 'muscle' => 'Build muscle'][$u['goal'] ?? ''] ?? ''; foreach ($goals as $g): ?><option <?= $g === $pre ? 'selected' : '' ?>><?= e($g) ?></option><?php endforeach; ?></select></label>
     <div class="row2">
       <label>Days per week <select name="days"><?php foreach ([2, 3, 4, 5, 6] as $n): ?><option <?= $n === 3 ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?></select></label>
       <label>Minutes per workout <select name="mins"><?php foreach ([30, 45, 60, 75, 90] as $n): ?><option <?= $n === 60 ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?></select></label>
+    </div>
+    <label>Experience <select name="exp"><?php foreach (['Beginner', 'Some experience', 'Experienced'] as $g): ?><option><?= e($g) ?></option><?php endforeach; ?></select></label>
+    <div class="fatbox" data-fat>
+      <p class="muted small" style="margin:.2rem 0 .6rem">Tell me where you are and where you want to be, and the plan keeps your muscle while you lose fat, with some fun calorie burners.</p>
+      <div class="row2">
+        <label>Weight now (<?= e($u['unit'] ?? 'kg') ?>) <input name="cur_w" inputmode="decimal" value="<?= !empty($u['bodyweight_kg']) ? e(number_format((($u['unit'] ?? 'kg') === 'lb' ? (float)$u['bodyweight_kg'] * LB_PER_KG : (float)$u['bodyweight_kg']), 1, '.', '')) : '' ?>"></label>
+        <label>Target weight (<?= e($u['unit'] ?? 'kg') ?>) <input name="tgt_w" inputmode="decimal"></label>
+      </div>
+      <label>In how many weeks? <select name="weeks"><?php foreach ([8, 12, 16, 20, 26, 40, 52] as $n): ?><option <?= $n === 12 ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?></select></label>
+      <label class="check"><input type="checkbox" name="adult" value="1"> I am 18 or older</label>
+      <?php snake_tip(); ?>
     </div>
     <label>Equipment <select name="gear"><?php foreach ($gears as $g): ?><option><?= e($g) ?></option><?php endforeach; ?></select></label>
     <label>Anything else? <small class="muted">(optional)</small><textarea name="notes" rows="2" maxlength="300" placeholder="e.g. bad shoulder, beginner, want bigger legs"></textarea></label>
@@ -158,6 +201,6 @@ layout_header('Workout plan', 'log');
   </form>
 </div>
 <?php endif; ?>
-<?php if (($u['goal'] ?? '') === 'fatloss' || ($_POST['goal'] ?? '') === 'Lose fat') { snake_card($u); } ?>
+
 </div>
-<?php layout_footer(); ?>
+<?php layout_footer('plan', ['plan.js']); ?>

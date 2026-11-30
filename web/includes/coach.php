@@ -6,12 +6,15 @@ declare(strict_types=1);
 function coach_ensure(): void
 {
     static $done = false;
-    if ($done || setting('coach_ok1') === '1') { $done = true; return; }
+    if ($done || setting('coach_ok2') === '1') { $done = true; return; }
     $done = true;
     if (!row("SHOW COLUMNS FROM users LIKE 'coach_on'")) {
         q('ALTER TABLE users ADD COLUMN coach_on TINYINT(1) NOT NULL DEFAULT 0');
     }
-    set_setting('coach_ok1', '1');
+    if (!row("SHOW COLUMNS FROM users LIKE 'goal_kg'")) {
+        q('ALTER TABLE users ADD COLUMN goal_kg DECIMAL(5,1) NULL');
+    }
+    set_setting('coach_ok2', '1');
 }
 
 function coach_on(array $u): bool

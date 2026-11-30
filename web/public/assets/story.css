@@ -139,9 +139,13 @@
 @media(prefers-reduced-motion:reduce){.gs .cap h2 .w>span{animation:none!important}}
 
 /* ---------- Happening now: one thin line per event ---------- */
-.livefeed{max-width:620px;margin:6px auto 0;padding:0 4px}
+.livefeed{max-width:900px;margin:8px auto 0;padding:0 4px;display:grid;gap:14px}
+@media(min-width:760px){.livefeed{grid-template-columns:3fr 2fr;gap:36px}}
 .livefeed h2{margin:0 0 6px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .livefeed a{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;font-size:.92rem}
 .livefeed a:hover span{color:var(--g2)}
 .livefeed a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .livefeed small{color:var(--muted);white-space:nowrap}
+.livefeed>.lf-col{min-width:0}
+.livefeed a small{flex:none}
+.livefeed a span{min-width:0;flex:1}

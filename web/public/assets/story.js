@@ -123,6 +123,46 @@
     G.utils.toArray('.sect > h2, .fidx > h2').forEach(function (h) {
       G.from(h, { y: 30, autoAlpha: 0, filter: 'blur(8px)', duration: 0.7, ease: 'power2.out', scrollTrigger: { trigger: h, start: 'top 90%' } });
     });
+
+    /* ---- more motion further down the page, each section with its own effect ---- */
+    var $ = function (sel) { return G.utils.toArray(sel); };
+    // dress-up: the whole demo grows out of a clipped window
+    $('.dressdemo .dd-wrap').forEach(function (el) {
+      G.fromTo(el, { clipPath: 'inset(12% 8% 12% 8% round 32px)', scale: 0.92, filter: 'blur(8px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', scale: 1, filter: 'blur(0px)', ease: 'none', scrollTrigger: { trigger: el, start: 'top 92%', end: 'top 40%', scrub: 0.5 } });
+    });
+    // boss: drops in heavy, then keeps a slow tilt while you scroll past
+    $('.landboss .gbig').forEach(function (el) {
+      G.fromTo(el, { y: -80, scale: 0.6, rotate: -14, autoAlpha: 0 }, { y: 0, scale: 1, rotate: 0, autoAlpha: 1, ease: 'back.out(1.6)', duration: 0.9, scrollTrigger: { trigger: '.landboss', start: 'top 80%' } });
+    });
+    // promo video grows from a small rounded card to full width
+    $('.promo video').forEach(function (v) {
+      G.fromTo(v, { scale: 0.8, borderRadius: 40, y: 40 }, { scale: 1, borderRadius: 14, y: 0, ease: 'none', scrollTrigger: { trigger: v, start: 'top 95%', end: 'top 45%', scrub: 0.5 } });
+    });
+    // four feature cards: alternate sides with a little rotation
+    $('.features .card').forEach(function (c, i) {
+      G.from(c, { x: (i % 2 ? 1 : -1) * (wide ? 120 : 50), rotate: (i % 2 ? 1 : -1) * 4, autoAlpha: 0, filter: 'blur(10px)', duration: 0.9, ease: 'power3.out', clearProps: 'transform,filter', scrollTrigger: { trigger: c, start: 'top 90%' } });
+    });
+    // blog cards fall into place one by one
+    G.from('.sect .steps > a.card', { y: 60, rotateX: -25, transformPerspective: 700, transformOrigin: '50% 0', autoAlpha: 0, stagger: 0.12, duration: 0.8, ease: 'power3.out', clearProps: 'transform', scrollTrigger: { trigger: '.sect .steps', start: 'top 88%' } });
+    // FAQ rows wipe in from the left
+    G.from('.faq details', { xPercent: -8, autoAlpha: 0, clipPath: 'inset(0 100% 0 0)', stagger: 0.08, duration: 0.7, ease: 'power2.out', clearProps: 'all', scrollTrigger: { trigger: '.faq', start: 'top 85%' } });
+    // closing call to action pops
+    $('.band').forEach(function (el) {
+      G.from(el, { scale: 0.85, autoAlpha: 0, filter: 'blur(12px)', duration: 0.9, ease: 'elastic.out(1,0.7)', scrollTrigger: { trigger: el, start: 'top 88%' } });
+    });
+    // gentle depth: section backgrounds drift slower than the page
+    $('.sect.rv').forEach(function (el, i) {
+      if (i % 2) { G.fromTo(el, { backgroundPositionY: '0%' }, { backgroundPositionY: '40%', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } }); }
+    });
+    // desktop: tiles and cards tilt towards the pointer
+    if (wide && window.matchMedia('(hover:hover)').matches) {
+      $('.fgrid > div, .aic').forEach(function (el) {
+        var rx = G.quickTo(el, 'rotationX', { duration: 0.4 }), ry = G.quickTo(el, 'rotationY', { duration: 0.4 });
+        G.set(el, { transformPerspective: 700 });
+        el.addEventListener('pointermove', function (ev) { var b = el.getBoundingClientRect(); ry(((ev.clientX - b.left) / b.width - 0.5) * 10); rx(-((ev.clientY - b.top) / b.height - 0.5) * 10); });
+        el.addEventListener('pointerleave', function () { rx(0); ry(0); });
+      });
+    }
     return function () { /* matchMedia reverts everything on resize */ };
   });
   window.addEventListener('load', function () { ST.refresh(); });

@@ -17,7 +17,9 @@ $lifters = (int)val('SELECT COUNT(DISTINCT user_id) FROM workouts');
 $avgW = $lifters > 0 ? round($workouts / $lifters, 1) : 0;
 $open = setting('registration', '1') === '1';
 $name = site_name();
-$pub = array_slice(array_values(array_filter(feed_items(null, 'everyone', null, 30)['items'], fn($x) => in_array($x['type'], ['workout', 'post'], true))), 0, 6);
+$pub = array_slice(array_values(array_filter(feed_items(null, 'everyone', null, 30)['items'], fn($x) => in_array($x['type'], ['workout', 'post'], true))), 0, 4);
+$pubGame = array_slice(array_values(array_filter(feed_items(null, 'everyone', null, 30)['items'], fn($x) => in_array($x['type'], ['quest', 'badge'], true))), 0, 2);
+$newest = array_slice(require APP_ROOT . '/includes/changelog.php', 0, 3);
 
 $faq = [
     ['Is ' . $name . ' really free?', 'Yes. You can log unlimited workouts, earn points, join groups and use the leaderboard without paying. It is a community-run project with no ads.'],
@@ -105,16 +107,26 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
   </div>
 </section>
 
-<?php if ($pub): ?>
-<section class="livefeed" aria-label="Happening now">
-  <h2>Happening now</h2>
-  <?php foreach ($pub as $it): $r = $it['row'];
-      $who = display_name($r);
-      if ($it['type'] === 'workout') { $txt = $who . ' worked out' . ((int)$r['points'] > 0 ? ', +' . number_format((int)$r['points']) . ' pts' : ''); $href = 'workout/' . (int)$r['id']; }
-      elseif ($it['type'] === 'post') { $txt = $who . ' posted'; $href = 'post/' . (int)$r['id']; }
-      else { continue; } ?>
-  <a href="<?= e(url($href)) ?>"><span><?= e($txt) ?></span><small><?= e(rel_time((string)$it['time'])) ?></small></a>
-  <?php endforeach; ?>
+<?php if ($pub || $newest): ?>
+<section class="livefeed" aria-label="Recent activity">
+  <div class="lf-col">
+    <h2>Happening now</h2>
+    <?php foreach ($pub as $it): $r = $it['row'];
+        $who = display_name($r);
+        if ($it['type'] === 'workout') { $txt = $who . ' worked out' . ((int)$r['points'] > 0 ? ', +' . number_format((int)$r['points']) . ' pts' : ''); $href = 'workout/' . (int)$r['id']; }
+        else { $txt = $who . ' posted'; $href = 'post/' . (int)$r['id']; } ?>
+    <a href="<?= e(url($href)) ?>"><span><?= e($txt) ?></span><small><?= e(rel_time((string)$it['time'])) ?></small></a>
+    <?php endforeach; ?>
+    <?php foreach ($pubGame as $it): $pp = event_parts($it['type'], $it['row']); if (!$pp) { continue; } ?>
+    <a href="<?= e(url('event?k=' . rawurlencode(event_key($it['type'], $it['row'])))) ?>"><span><?= e(display_name($it['row']) . ': ' . $pp[2]) ?></span><small><?= e(rel_time((string)$it['time'])) ?></small></a>
+    <?php endforeach; ?>
+  </div>
+  <div class="lf-col">
+    <h2>New on the site</h2>
+    <?php foreach ($newest as $c): ?>
+    <a href="<?= e(url('updates')) ?>"><span><?= e($c[2]) ?></span><small><?= e(rel_time((string)$c[1])) ?></small></a>
+    <?php endforeach; ?>
+  </div>
 </section>
 <?php endif; ?>
 

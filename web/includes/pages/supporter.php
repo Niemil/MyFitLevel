@@ -18,7 +18,7 @@ layout_header('Supporter', 'today');
 <div class="narrowcol supbox">
 <h1>Supporter</h1>
 <div class="card">
-  <p style="margin-top:0">MyFitLevel is free and stays free. Hosting, the domain and the AI helper cost money every month. Supporters help pay for that, and get a few extras as a thank you.</p>
+  <p style="margin-top:0">MyFitLevel is free to use. Hosting, the domain and the AI helper cost money every month. Supporters help pay for that, and get a few extras as a thank you.</p>
   <ul>
     <li>A small heart next to your name</li>
     <li>A monthly package: 500 coins and a 7-day Fortune Tonic</li>

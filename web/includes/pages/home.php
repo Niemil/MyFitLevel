@@ -57,7 +57,7 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
 <section class="hero2">
   <?php foreach ([8, 22, 38, 54, 70, 86] as $i => $left): ?><span class="fl" style="left:<?= $left ?>%;animation-delay:<?= $i * 1.4 ?>s">+<?= [12, 45, 80, 25, 120, 60][$i] ?></span><?php endforeach; ?>
   <div class="h2-copy">
-    <div class="h2-pill"><i></i>Free forever · open source · no ads</div>
+    <div class="h2-pill"><i></i>Free to use · open source · no ads</div>
     <h1><span class="l1">Turn every <span class="rot"><span>set</span><span>run</span><span>walk</span></span></span> <span class="l2">into <span class="grad">points</span>.</span></h1>
     <p class="lead">The free workout tracker and fitness community where every set, run and walk earns points. Level up, unlock achievements, finish quests and cheer on your friends.</p>
     <div class="cta">

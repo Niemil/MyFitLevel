@@ -8,7 +8,7 @@ layout_header('About', '');
   <h3>Free, non-profit, community-run</h3>
   <p><?= e(site_name()) ?> is a hobby project made by a member of the community who missed the old gamified fitness sites. It was started in November 2026 and is still being built, so expect rough edges and please <a href="<?= e(url('feedback')) ?>">tell us what to improve</a>.</p>
   <ul>
-    <li><b>Free.</b> Everything on the site is free for everyone: routines, schedules, quests, challenges, themes and the rest.</li>
+    <li><b>Free.</b> Everything you need is free for everyone: routines, schedules, quests, challenges, themes and the rest.</li>
     <li><b>No profit.</b> There are no ads, no paywall and nothing is sold. Nobody is paid for this.</li>
     <li><b>Your data is yours.</b> Download everything you have logged any time (Settings → Your data) or delete your account and all of it.</li>
     <li><b>Open to everyone who wants to help.</b> Ideas, bug reports and offers to build together are welcome through the <a href="<?= e(url('feedback')) ?>">feedback form</a>.</li>

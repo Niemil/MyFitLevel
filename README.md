@@ -1,7 +1,7 @@
 # MyFitLevel
 
 **Free, open-source, non-profit workout tracker with levels, quests, bosses and a community.** Inspired by Fitocracy.
-Live at **https://myfitlevel.com**. No ads, no tracking, no selling data, free forever.
+Live at **https://myfitlevel.com**. No ads, no tracking, no selling data, free to use.
 
 - **Web app** (`web/`): PHP 8 + MySQL, no framework, no external services. Installs on ordinary shared hosting in about five minutes. Works in any browser and as an installable phone app (PWA).
 - **Android app** (`android/`): the site in a WebView, plus step sync through Health Connect.

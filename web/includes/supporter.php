@@ -9,7 +9,7 @@ declare(strict_types=1);
 function supporter_ensure(): void
 {
     static $done = false;
-    if ($done || setting('supporter_ok3') === '1') { $done = true; return; }
+    if ($done || setting('supporter_ok4') === '1') { $done = true; return; }
     $done = true;
     try {
         $has = fn(string $c) => (int)val("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?", [$c]);
@@ -29,7 +29,10 @@ function supporter_ensure(): void
         if (!$has('reg_ip')) {
             q('ALTER TABLE users ADD COLUMN reg_ip CHAR(16) NULL');
         }
-        set_setting('supporter_ok3', '1');
+        if (!$has('ref_paid')) {
+            q('ALTER TABLE users ADD COLUMN ref_paid TINYINT(1) NOT NULL DEFAULT 0');
+        }
+        set_setting('supporter_ok4', '1');
     } catch (Throwable $e) {
         error_log('supporter_ensure: ' . $e->getMessage());
         $done = false;
@@ -172,12 +175,29 @@ function referral_signup(int $newUid, int $referrer): void
 {
     supporter_ensure();
     q('UPDATE users SET ref_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + REF_SIGNUP_DAYS * 86400), $newUid]);
-    $a = (string)val('SELECT reg_ip FROM users WHERE id = ?', [$newUid]);
+    referral_pay_signup($newUid);   // pays now if the email is already confirmed, otherwise when it gets confirmed
+}
+
+/** The 30 days at once. Only paid after the new member has confirmed their email, and only once. */
+function referral_pay_signup(int $newUid): void
+{
+    supporter_ensure();
+    $n = q('UPDATE users SET ref_paid = 1 WHERE id = ? AND ref_paid = 0 AND ref_due IS NOT NULL AND referred_by IS NOT NULL AND email_verified_at IS NOT NULL', [$newUid])->rowCount();
+    if ($n < 1) { return; }
+    $r = row('SELECT referred_by, reg_ip FROM users WHERE id = ?', [$newUid]);
+    $referrer = (int)($r['referred_by'] ?? 0);
+    $a = (string)($r['reg_ip'] ?? '');
     $b = (string)val('SELECT reg_ip FROM users WHERE id = ?', [$referrer]);
     if ($a !== '' && $a === $b) {
         return;
     }
     referral_give($referrer, REF_SIGNUP_DAYS, 'Someone joined through your link. You got ' . REF_SIGNUP_DAYS . ' supporter days.');
+}
+
+/** Call when a member's email has just been confirmed. */
+function referral_verified(int $uid): void
+{
+    referral_pay_signup($uid);
 }
 
 /** A member names who invited them after signing up. Returns an error text, or '' when it worked. */
@@ -207,7 +227,7 @@ function referral_sweep(): void
         $id = (int)$r['id'];
         if ($r['is_banned'] || !$r['referred_by'] || strtotime((string)$r['created_at']) < time() - 400 * 86400) {
             q('UPDATE users SET ref_due = NULL WHERE id = ?', [$id]);
-        } elseif (referral_member_active($id)) {
+        } elseif (referral_member_active($id) && (string)val('SELECT email_verified_at FROM users WHERE id = ?', [$id]) !== '') {
             $next = max(strtotime((string)$r['ref_due']) + REF_EXTEND_DAYS * 86400, time() + 86400);
             q('UPDATE users SET ref_due = ? WHERE id = ?', [date('Y-m-d H:i:s', $next), $id]);
             referral_give((int)$r['referred_by'], REF_EXTEND_DAYS, 'A friend you invited is still active. You got ' . REF_EXTEND_DAYS . ' more supporter days.');

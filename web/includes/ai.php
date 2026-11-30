@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 function ai_conf(): array
 {
-    $d = ['url' => 'https://api.anthropic.com/v1/messages', 'key' => '', 'model' => 'claude-haiku-4-5', 'cap_kr' => 5.0, 'member_kr' => 1.0, 'per_day' => 3, 'on' => 1];
+    $d = ['url' => 'https://api.anthropic.com/v1/messages', 'key' => '', 'model' => 'claude-haiku-4-5', 'cap_kr' => 5.0, 'member_kr' => 1.0, 'member_day' => 0.25, 'member_week' => 1.0, 'sup_mult' => 3, 'per_day' => 3, 'on' => 1];
     $f = APP_ROOT . '/config/ai.json';
     if (is_file($f)) {
         $j = json_decode((string)file_get_contents($f), true);
@@ -75,10 +75,33 @@ function ai_ctx(int $uid, string $kind): void
     $GLOBALS['AI_CTX'] = [$uid, $kind];
 }
 
-function ai_member_spent(int $uid): float
+function ai_member_spent(int $uid, string $since = ''): float
 {
     ai_usage_ensure();
-    return (float)val('SELECT COALESCE(SUM(kr),0) FROM ai_usage WHERE user_id = ? AND created_at >= ?', [$uid, date('Y-m-01')]);
+    return (float)val('SELECT COALESCE(SUM(kr),0) FROM ai_usage WHERE user_id = ? AND created_at >= ?', [$uid, $since !== '' ? $since : date('Y-m-01')]);
+}
+
+/** Uses per day for this member (supporters get more). */
+function ai_per_day(int $uid): int
+{
+    return max(1, (int)round((int)ai_conf()['per_day'] * supporter_mult($uid)));
+}
+
+/** Returns a short message if this member has used up a day, week or month allowance, otherwise ''. Supporters get more. */
+function ai_member_blocked(int $uid): string
+{
+    $c = ai_conf();
+    $m = supporter_mult($uid);
+    if (ai_member_spent($uid, date('Y-m-d')) >= (float)$c['member_day'] * $m) {
+        return 'You have used your AI help for today. It comes back tomorrow.';
+    }
+    if (ai_member_spent($uid, date('Y-m-d', strtotime('monday this week'))) >= (float)$c['member_week'] * $m) {
+        return 'You have used your AI help for this week. It comes back on Monday.';
+    }
+    if (ai_member_spent($uid) >= (float)$c['member_kr'] * $m) {
+        return 'You have used your AI help for this month. It resets next month.';
+    }
+    return '';
 }
 
 /** One call. Returns ['ok' => bool, 'text' => string, 'error' => string]. */
@@ -95,8 +118,8 @@ function ai_call(string $system, string $user, int $maxTokens = 900): array
         return ['ok' => false, 'text' => '', 'error' => 'The server cannot reach the AI service.'];
     }
     [$ctxUid, $ctxKind] = $GLOBALS['AI_CTX'] ?? [0, 'other'];
-    if ($ctxUid > 0 && ai_member_spent((int)$ctxUid) >= (float)$c['member_kr']) {
-        return ['ok' => false, 'text' => '', 'error' => 'You have used your AI help for this month. It resets next month.'];
+    if ($ctxUid > 0 && ($why = ai_member_blocked((int)$ctxUid)) !== '') {
+        return ['ok' => false, 'text' => '', 'error' => $why];
     }
     $ch = curl_init((string)$c['url']);
     curl_setopt_array($ch, [

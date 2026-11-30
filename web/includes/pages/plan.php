@@ -55,7 +55,7 @@ if (is_post()) {
         redirect('plan');
     }
     if ($do === 'today') {
-        $max = (int)ai_conf()['per_day'];
+        $max = ai_per_day($uid);
         if (!rate_ok('aiplan:' . $uid, $max, 86400)) {
             flash('You have used your ' . $max . ' suggestions for today. Come back tomorrow.', 'err');
             redirect('plan');
@@ -77,7 +77,7 @@ if (is_post()) {
     if ($do === 'today') {
         goto render;
     }
-    $max = (int)ai_conf()['per_day'];
+    $max = ai_per_day($uid);
     if (!rate_ok('aiplan:' . $uid, $max, 86400)) {
         flash('You have used your ' . $max . ' plans for today. Come back tomorrow.', 'err');
         redirect('plan');

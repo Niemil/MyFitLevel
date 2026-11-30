@@ -9,7 +9,7 @@ if (is_file($calibFile)) {
     require_once $calibFile;
 }
 require_once __DIR__ . '/admin_stats.php';
-$tab = in_array($_GET['tab'] ?? '', ['users', 'exercises', 'site', 'fito', 'email', 'feedback', 'events', 'stats', 'game', 'tools', 'ai'] + (function_exists('calib_view') ? [9 => 'calib'] : []), true) ? $_GET['tab'] : 'users';
+$tab = in_array($_GET['tab'] ?? '', ['users', 'exercises', 'site', 'fito', 'email', 'feedback', 'events', 'stats', 'game', 'tools', 'ai', 'supporters'] + (function_exists('calib_view') ? [9 => 'calib'] : []), true) ? $_GET['tab'] : 'users';
 $newPass = null;
 $fitoDir = APP_ROOT . '/config/fito';
 if (($_GET['tab'] ?? '') === 'fito' && isset($_GET['dl'])) {
@@ -104,7 +104,10 @@ if (is_post()) {
                 'key' => trim((string)($_POST['key'] ?? '')) !== '' ? trim((string)$_POST['key']) : $old['key'],
                 'model' => preg_match('/^[a-z0-9.\-]{3,60}$/', (string)($_POST['model'] ?? '')) ? (string)$_POST['model'] : 'claude-haiku-4-5',
                 'cap_kr' => max(0.5, min(50, (float)str_replace(',', '.', (string)($_POST['cap_kr'] ?? '5')))),   // hard ceiling 50 kr a month
-                'member_kr' => max(0.1, min(10, (float)str_replace(',', '.', (string)($_POST['member_kr'] ?? '1')))),
+                'member_kr' => max(0.1, min(20, (float)str_replace(',', '.', (string)($_POST['member_kr'] ?? '4')))),
+                'member_day' => max(0.05, min(5, (float)str_replace(',', '.', (string)($_POST['member_day'] ?? '0.25')))),
+                'member_week' => max(0.1, min(10, (float)str_replace(',', '.', (string)($_POST['member_week'] ?? '1')))),
+                'sup_mult' => max(1, min(10, (float)str_replace(',', '.', (string)($_POST['sup_mult'] ?? '3')))),
                 'per_day' => max(1, min(20, (int)($_POST['per_day'] ?? 3))),
                 'on' => empty($_POST['on']) ? 0 : 1,
             ];
@@ -115,6 +118,18 @@ if (is_post()) {
             flash($r['ok'] ? 'It works. The AI answered: ' . mb_substr($r['text'], 0, 40) : 'Failed: ' . $r['error'], $r['ok'] ? 'ok' : 'err');
         }
         redirect('admin?tab=ai');
+    }
+    if ($do === 'sup_give') {
+        $t = row('SELECT id, username FROM users WHERE username = ?', [trim((string)($_POST['username'] ?? ''))]);
+        $days = (int)($_POST['days'] ?? 0);
+        if (!$t || $days === 0) {
+            flash('Pick a member and a number of days.', 'err');
+        } else {
+            $end = supporter_add((int)$t['id'], $days, 'admin');
+            mod_log($aid, 'supporter days', (int)$t['id'], (string)$days);
+            flash($t['username'] . ($end ? ' is a supporter until ' . date('Y-m-d', $end) . '.' : ' is no longer a supporter.'));
+        }
+        redirect('admin?tab=supporters');
     }
     if ($do === 'cron_token') {
         set_setting('cron_token', bin2hex(random_bytes(12)));
@@ -318,7 +333,7 @@ layout_header('Admin');
 <?php ql_ensure_tables(); $fbNew = (int)val("SELECT COUNT(*) FROM feedback WHERE status = 'new'");
 $nav = [
     'People' => [['users', 'Members', 'admin?tab=users'], ['feedback', 'Feedback' . ($fbNew ? ' (' . $fbNew . ')' : ''), 'admin?tab=feedback'], ['email', 'Email', 'admin?tab=email']],
-    'AI and costs' => [['ai', 'AI helper, limits and costs', 'admin?tab=ai']],
+    'AI and costs' => [['ai', 'AI helper, limits and costs', 'admin?tab=ai'], ['supporters', 'Supporters', 'admin?tab=supporters']],
     'Content' => [['exercises', 'Exercises', 'admin?tab=exercises'], ['events', 'Events', 'admin?tab=events'], ['', 'Blog', 'blog/admin'], ['game', 'Game', 'admin?tab=game'], ['fito', 'Fitocracy data', 'admin?tab=fito']],
     'Insights' => [['stats', 'Traffic and visitors', 'admin?tab=stats&sub=traffic'], ['', 'Mentions on the web', 'admin/mentions'], ['', 'Site log', 'admin/logs']],
     'Site' => array_merge([['site', 'Settings', 'admin?tab=site'], ['tools', 'Tools', 'admin?tab=tools']], function_exists('calib_view') ? [['calib', 'Calibration', 'admin?tab=calib']] : []),
@@ -495,6 +510,27 @@ $nav = [
   </table>
   <p class="muted small">Members see events on the feed card and at <code>/events</code>. Bonus-percent events are derived from workouts inside the window, so edits and deletions stay correct.</p>
 </div>
+<?php elseif ($tab === 'supporters'):
+    supporter_ensure();
+    $sups = rows('SELECT username, supporter_until FROM users WHERE supporter_until > ? ORDER BY supporter_until DESC', [now()]); ?>
+<div class="card">
+  <h3>Give supporter days</h3>
+  <p class="muted small">Days are added after whatever is left, so 30 more days always means exactly 30 more. Use a minus number to take days away.</p>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="sup_give">
+    <div class="row2">
+      <label>Username <input name="username" required></label>
+      <label>Days <select name="days"><option value="30">30</option><option value="180">180</option><option value="365">365</option><option value="-30">-30</option></select></label>
+    </div>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</div>
+<div class="card">
+  <h3>Active supporters (<?= count($sups) ?>)</h3>
+  <?php if (!$sups): ?><p class="muted small">None yet.</p><?php else: ?>
+  <table class="tbl"><tr><th>Member</th><th>Until</th></tr>
+  <?php foreach ($sups as $s): ?><tr><td><a href="<?= e(url('u/' . $s['username'])) ?>"><?= e($s['username']) ?></a></td><td><?= e(date('Y-m-d', strtotime((string)$s['supporter_until']))) ?></td></tr><?php endforeach; ?></table>
+  <?php endif; ?>
+</div>
 <?php elseif ($tab === 'ai'):
     $ac = ai_conf(); ?>
 <div class="card">
@@ -507,8 +543,16 @@ $nav = [
       <label>Monthly limit (kr) <input name="cap_kr" inputmode="decimal" value="<?= e((string)$ac['cap_kr']) ?>"></label>
       <label>Uses per member per day <input name="per_day" type="number" min="1" max="20" value="<?= (int)$ac['per_day'] ?>"></label>
     </div>
-    <label>Most one member can use per month (kr) <input name="member_kr" inputmode="decimal" value="<?= e((string)$ac['member_kr']) ?>"></label>
-    <p class="muted small" style="margin-top:0">The monthly limit can never be set above 50 kr. Raise the per-member amount as the site grows; lower it if one person uses too much.</p>
+    <p class="muted small" style="margin:.2rem 0">Most one member can use (kr). Both the day and the week limit apply as well as the month.</p>
+    <div class="row2">
+      <label>Per day <input name="member_day" inputmode="decimal" value="<?= e((string)$ac['member_day']) ?>"></label>
+      <label>Per week <input name="member_week" inputmode="decimal" value="<?= e((string)$ac['member_week']) ?>"></label>
+    </div>
+    <div class="row2">
+      <label>Per month <input name="member_kr" inputmode="decimal" value="<?= e((string)$ac['member_kr']) ?>"></label>
+      <label>Supporters get this many times more <input name="sup_mult" inputmode="decimal" value="<?= e((string)$ac['sup_mult']) ?>"></label>
+    </div>
+    <p class="muted small" style="margin-top:0">The site limit can never be set above 50 kr. Raise the member amounts as the site grows; lower them if one person uses too much.</p>
     <label class="check"><input type="checkbox" name="on" value="1" <?= !empty($ac['on']) ? 'checked' : '' ?>> AI features on</label>
     <button class="btn" type="submit">Save</button>
   </form>

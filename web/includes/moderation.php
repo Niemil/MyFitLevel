@@ -92,7 +92,7 @@ function role_badge(array $r): string
         }
     }
     $hid = name_icons_hidden((string)($r['username'] ?? ''));
-    $extra = game_user_badges((string)($r['username'] ?? ''));
+    $extra = game_user_badges((string)($r['username'] ?? '')) . supporter_mark((string)($r['username'] ?? ''));
     $role = $staff[$r['username'] ?? ''] ?? null;
     if (!$role) {
         return $extra;

@@ -1273,3 +1273,7 @@ html.fx-calm .f-aura,.nomotion .f-aura{animation:none}
 .fatbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:.4rem 0;background:var(--bg2)}.fatbox[hidden]{display:none}
 .snaketip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:.6rem 0}
 .snaketip summary{cursor:pointer;list-style:none}.snaketip summary::-webkit-details-marker{display:none}
+
+.role.supporter{color:#ff7a8a}
+.supbox ul{margin:.4rem 0 .8rem 1.1rem;padding:0}
+.supbox li{margin:.25rem 0}

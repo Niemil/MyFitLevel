@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-define('APP_VERSION', '3.82.0');
+define('APP_VERSION', '3.83.0');
 const SCHEMA_VERSION = 16;
 
 if (!defined('APP_ROOT')) {
@@ -88,6 +88,7 @@ require __DIR__ . '/fito_reference.php';
 require __DIR__ . '/game.php';
 require __DIR__ . '/ai.php';
 require __DIR__ . '/coach.php';
+require __DIR__ . '/supporter.php';
 
 // Apply pending database migrations (so updates are "just upload the files").
 $have = (int)setting('schema_version', 0);

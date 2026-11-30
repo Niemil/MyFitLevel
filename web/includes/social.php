@@ -114,6 +114,20 @@ function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?
     }
     $got['workout'] = attach_workout_data($got['workout'], $vid);
     $got['post'] = attach_post_data($got['post'], $vid);
+    // Achievements, quests and drops that came from a workout shown here are folded into that workout.
+    $used = [];
+    foreach ($got['workout'] as $w0) {
+        foreach ($w0['links'] ?? [] as $l) {
+            if ($l['type'] !== 'boss') { $used[event_key($l['type'], $l['row'])] = true; }
+        }
+    }
+    if ($used) {
+        foreach (['quest', 'badge', 'loot'] as $tp) {
+            if (!empty($got[$tp])) {
+                $got[$tp] = array_values(array_filter($got[$tp], fn($r) => !isset($used[event_key($tp, $r)])));
+            }
+        }
+    }
     $items = [];
     foreach ($got as $type => $list) {
         foreach ($list as $row) {
@@ -230,6 +244,7 @@ function workout_compact(array $w, ?array $viewer): void
     <div class="pts"><b>+<?= number_format((int)$w['points']) ?></b><small>pts</small></div>
   </div>
   <?php if ($shown): ?><div class="wc-ex muted small"><?= e(implode(' · ', $shown)) ?><?= $nEx > 3 ? ' · +' . ($nEx - 3) . ' more' : '' ?></div><?php endif; ?>
+  <?php $wl = workout_links_html($w, true); if ($wl !== ''): ?><span class="wlcompact"><?= str_replace(['<a ', '</a>'], ['<span ', '</span>'], $wl) ?></span><?php endif; ?>
 </a>
 <?php
 }

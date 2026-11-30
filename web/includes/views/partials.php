@@ -346,7 +346,9 @@ function attach_workout_data(array $ws, int $viewerId): array
         $gymBy[(int)$gy['id']] = $gy;
     }
 
+    $links = workout_links($ws);
     foreach ($ws as &$w) {
+        $w['links'] = $links[(int)$w['id']] ?? [];
         $gy = $gymBy[(int)($w['gym_id'] ?? 0)] ?? null;
         $w['gym_name'] = $gy['name'] ?? null;
         $w['gym_public'] = $gy['is_public'] ?? 0;
@@ -358,6 +360,87 @@ function attach_workout_data(array $ws, int $viewerId): array
         $w['propped'] = in_array($w['id'], $mine);
     }
     return $ws;
+}
+
+/**
+ * What a workout earned: achievements, quests, drops and boss damage that happened in the same save.
+ * Matched by member and time (within 5 minutes after the workout was saved), so older workouts work too.
+ * Returns workoutId => [['type' => 'badge|quest|loot|boss', 'row' => [...]], ...]
+ */
+function workout_links(array $ws): array
+{
+    $out = [];
+    $by = [];
+    $min = null; $max = null; $uids = [];
+    foreach ($ws as $w) {
+        $c = (string)($w['created_at'] ?? '');
+        if ($c === '') { continue; }
+        $by[(int)$w['user_id']][] = [(int)$w['id'], strtotime($c)];
+        $uids[(int)$w['user_id']] = true;
+        $min = $min === null || $c < $min ? $c : $min;
+        $max = $max === null || $c > $max ? $c : $max;
+    }
+    if (!$by) { return []; }
+    $lo = $min;
+    $hi = date('Y-m-d H:i:s', strtotime($max) + 300);
+    $u = array_keys($uids);
+    $in = in_clause($u);
+    $pick = function (int $uid, string $t) use ($by): ?int {
+        $ts = strtotime($t);
+        $best = null; $bt = 0;
+        foreach ($by[$uid] ?? [] as [$id, $c]) {
+            if ($c <= $ts && $ts <= $c + 300 && $c >= $bt) { $best = $id; $bt = $c; }
+        }
+        return $best;
+    };
+    $bind = array_merge($u, [$lo, $hi]);
+    foreach (rows("SELECT user_id, code, earned_at AS t FROM user_badges WHERE user_id IN ($in) AND earned_at BETWEEN ? AND ?", $bind) as $r) {
+        if (($id = $pick((int)$r['user_id'], $r['t'])) !== null) { $out[$id][] = ['type' => 'badge', 'row' => $r]; }
+    }
+    foreach (rows("SELECT user_id, code, reward, completed_at AS t FROM user_quests WHERE user_id IN ($in) AND completed_at BETWEEN ? AND ?", $bind) as $r) {
+        if (($id = $pick((int)$r['user_id'], $r['t'])) !== null) { $out[$id][] = ['type' => 'quest', 'row' => $r]; }
+    }
+    if (setting('game_tables_ok9') === '1') {
+        foreach (rows("SELECT user_id, item, source, got_at AS t FROM game_items WHERE user_id IN ($in) AND source IN ('drop','relic') AND got_at BETWEEN ? AND ?", $bind) as $r) {
+            if (($id = $pick((int)$r['user_id'], $r['t'])) !== null) { $out[$id][] = ['type' => 'loot', 'row' => $r]; }
+        }
+        if (setting('boss_log_ok1') === '1') {
+            $agg = [];
+            foreach (rows("SELECT l.user_id, l.damage, l.created_at AS t, b.name, b.boss_key FROM boss_log l JOIN bosses b ON b.id = l.boss_id WHERE l.user_id IN ($in) AND l.src = 'workout' AND l.created_at BETWEEN ? AND ?", $bind) as $r) {
+                if (($id = $pick((int)$r['user_id'], $r['t'])) === null) { continue; }
+                $k = $id . '|' . $r['name'];
+                if (!isset($agg[$k])) { $agg[$k] = ['id' => $id, 'name' => $r['name'], 'key' => $r['boss_key'], 'dmg' => 0]; }
+                $agg[$k]['dmg'] += (int)$r['damage'];
+            }
+            foreach ($agg as $a) { $out[$a['id']][] = ['type' => 'boss', 'row' => $a]; }
+        }
+    }
+    return $out;
+}
+
+/** Small list under a workout: what it unlocked or dealt. */
+function workout_links_html(array $w, bool $compact = false): string
+{
+    $links = $w['links'] ?? [];
+    if (!$links) { return ''; }
+    $order = ['boss' => 0, 'badge' => 1, 'quest' => 2, 'loot' => 3];
+    usort($links, fn($a, $b) => ($order[$a['type']] ?? 9) <=> ($order[$b['type']] ?? 9));
+    $h = '';
+    foreach ($links as $l) {
+        $r = $l['row'];
+        if ($l['type'] === 'boss') {
+            $ic = game_roster_by_key((string)$r['key'])[2] ?? '';
+            $h .= '<span class="wl wl-boss"><i aria-hidden="true">' . $ic . '</i>Hit <b>' . e($r['name']) . '</b> for ' . number_format((int)$r['dmg']) . ' damage</span>';
+            continue;
+        }
+        $p = event_parts($l['type'], $r);
+        if (!$p) { continue; }
+        [$icon, $head, $title] = $p;
+        $what = ['badge' => 'Achievement', 'quest' => 'Quest done', 'loot' => 'Drop'][$l['type']] ?? '';
+        $extra = $l['type'] === 'quest' ? ' <small>+' . (int)$r['reward'] . ' pts</small>' : '';
+        $h .= '<a class="wl wl-' . $l['type'] . '" href="' . e(url('event?k=' . rawurlencode(event_key($l['type'], $r)))) . '"><i aria-hidden="true">' . $icon . '</i>' . $what . ' <b>' . e($title) . '</b>' . $extra . '</a>';
+    }
+    return $h === '' ? '' : '<div class="wlinks' . ($compact ? ' compact' : '') . '"><span class="wlhead">From this workout</span>' . $h . '</div>';
 }
 
 function workout_card(array $w, ?array $viewer, bool $full = false): void
@@ -421,6 +504,7 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
   <?php endforeach; ?>
   </div>
   <?php if ($fold): ?></details><?php endif; ?>
+  <?= workout_links_html($w) ?>
   <footer class="wfoot">
     <?php if ($viewer): ?>
     <form method="post" action="<?= e(url('act/props')) ?>" data-ajax class="inl">

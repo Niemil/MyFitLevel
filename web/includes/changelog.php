@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.88.4', '2026-11-30 22:50', 'Rewards belong to their workout', ['New Achievements, quests, drops and boss damage now show inside the workout that earned them ("From this workout"), instead of as separate lines in the activity list. Works for older workouts too.'], 'new'],
     ['3.88.3', '2026-11-30 22:20', 'Notes and total weight on workouts', ['New Your workout note is now shown on the workout in the feed, not only on its own page.','New The total weight lifted shows on every workout, in your own unit (kg or lb).','Improve Exercise notes show as plain small text under the exercise.','Fix Log in and Join free no longer wrap onto two lines in the top bar on some phones.'], 'new'],
     ['3.88.2', '2026-11-30 21:25', 'No more double events', ['Fix New Year Kickoff (and any other event) could show up twice when it was added by hand and by the season plan. Identical events are now cleaned up and can no longer be added twice.'], 'fix'],
     ['3.88.1', '2026-11-30 21:10', 'New supporter heart', ['New A hollow gold and red heart with a little glint, drawn like the founder crown. Supporters can turn it on or off under Settings, Avatar and name icons.'], 'new'],

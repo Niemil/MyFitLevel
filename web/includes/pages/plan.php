@@ -7,6 +7,7 @@ $uid = (int)$u['id'];
 $goals = ['Build muscle', 'Get stronger', 'Lose fat', 'General fitness', 'Get back into training'];
 $gears = ['Full gym', 'Dumbbells only', 'Home, no equipment'];
 $plan = null;
+$options = null;
 
 if (is_post()) {
     csrf_check();
@@ -34,9 +35,47 @@ if (is_post()) {
         flash('Nothing to save.', 'err');
         redirect('plan');
     }
+    if ($do === 'start') {
+        $o = json_decode((string)($_POST['opt'] ?? ''), true);
+        $payload = [];
+        foreach ((array)($o['items'] ?? []) as $it) {
+            if (row('SELECT id FROM exercises WHERE id = ? AND active = 1', [(int)($it['id'] ?? 0)])) {
+                $payload[] = ['id' => (int)$it['id'], 'n' => max(1, min(6, (int)($it['sets'] ?? 3))), 'reps' => clean_text((string)($it['reps'] ?? ''), 12)];
+            }
+        }
+        if ($payload && (int)val('SELECT COUNT(*) FROM routines WHERE user_id = ?', [$uid]) < 50) {
+            q('INSERT INTO routines (user_id, name, payload, created_at) VALUES (?,?,?,?)', [$uid, clean_text((string)($o['name'] ?? 'Workout'), 40) . ' ' . date('j M'), json_encode($payload), now()]);
+            redirect('log?routine=' . (int)db()->lastInsertId());
+        }
+        flash('Nothing to start.', 'err');
+        redirect('plan');
+    }
     if (!ai_ready()) {
         flash('The plan helper is not available right now.', 'err');
         redirect('plan');
+    }
+    if ($do === 'today') {
+        $max = (int)ai_conf()['per_day'];
+        if (!rate_ok('aiplan:' . $uid, $max, 86400)) {
+            flash('You have used your ' . $max . ' suggestions for today. Come back tomorrow.', 'err');
+            redirect('plan');
+        }
+        $want = clean_text((string)($_POST['want'] ?? ''), 200);
+        $mins = max(20, min(120, (int)($_POST['mins'] ?? 60)));
+        if ($want === '') {
+            flash('Tell me roughly what you feel like training.', 'err');
+            redirect('plan');
+        }
+        rate_hit('aiplan:' . $uid);
+        $r = ai_day_options($u, $want, $mins);
+        if ($r['ok']) {
+            $options = $r['options'];
+        } else {
+            flash($r['error'], 'err');
+        }
+    }
+    if ($do === 'today') {
+        goto render;
     }
     $max = (int)ai_conf()['per_day'];
     if (!rate_ok('aiplan:' . $uid, $max, 86400)) {
@@ -57,12 +96,28 @@ if (is_post()) {
     }
 }
 
+render:
 layout_header('Workout plan', 'log');
 ?>
 <div class="narrowcol">
 <h1 class="pagetitle">Plan my workouts</h1>
 <?php if (!ai_ready()): ?>
 <div class="card"><p class="muted">The plan helper is not switched on yet. Check back soon.</p></div>
+<?php elseif ($options): ?>
+<p class="muted">Pick the one you like. It opens in the logger, ready to go.</p>
+<?php foreach ($options as $o): ?>
+<div class="card">
+  <h3 style="margin:0"><?= e($o['name']) ?></h3>
+  <?php if ($o['focus'] !== ''): ?><p class="muted small" style="margin:.2rem 0 .4rem"><?= e($o['focus']) ?></p><?php endif; ?>
+  <ul class="planlist">
+    <?php foreach ($o['items'] as $it): ?><li><b><?= e($it['name']) ?></b> <span class="muted"><?= (int)$it['sets'] ?> x <?= e($it['reps'] ?: 'as many as you can') ?></span></li><?php endforeach; ?>
+  </ul>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="start"><input type="hidden" name="opt" value="<?= e(json_encode($o)) ?>">
+    <button class="btn wide" type="submit">Start this workout</button>
+  </form>
+</div>
+<?php endforeach; ?>
+<p class="center"><a class="btn ghost" href="<?= e(url('plan')) ?>">Ask for something else</a></p>
 <?php elseif ($plan): ?>
 <div class="card">
   <h2 style="margin-top:0"><?= e($plan['title']) ?></h2>
@@ -81,6 +136,15 @@ layout_header('Workout plan', 'log');
 </div>
 <?php else: ?>
 <div class="card">
+  <h3 style="margin-top:0">What do you feel like today?</h3>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="today">
+    <label>Tell me roughly <textarea name="want" rows="2" maxlength="200" placeholder="e.g. push day, or legs and a bit of core" required></textarea></label>
+    <label>Minutes <select name="mins"><?php foreach ([30, 45, 60, 75, 90] as $n): ?><option <?= $n === 60 ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?></select></label>
+    <button class="btn big wide" type="submit">Give me 3 workouts</button>
+  </form>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Or plan my whole week</h3>
   <p class="muted" style="margin-top:0">Answer a few questions and get a plan made from our exercise library. Each day is saved as a routine you can start with one tap.</p>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="make">
     <label>Goal <select name="goal"><?php foreach ($goals as $g): ?><option><?= e($g) ?></option><?php endforeach; ?></select></label>
@@ -94,5 +158,6 @@ layout_header('Workout plan', 'log');
   </form>
 </div>
 <?php endif; ?>
+<?php if (($u['goal'] ?? '') === 'fatloss' || ($_POST['goal'] ?? '') === 'Lose fat') { snake_card($u); } ?>
 </div>
 <?php layout_footer(); ?>

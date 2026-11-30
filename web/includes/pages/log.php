@@ -201,6 +201,7 @@ layout_header('Track workout', 'log');
 ?>
 <div class="logtop">
   <h1 class="pagetitle"><?= $editData ? 'Edit workout' : 'Track a workout' ?></h1>
+<?php if (!$editData && ai_ready()): ?><p class="small" style="margin:0 0 .6rem"><a href="<?= e(url('plan')) ?>">Not sure what to train? Get 3 workout ideas</a></p><?php endif; ?>
   <span class="savestate" id="savestate" aria-live="polite">Autosave on</span>
 </div>
 <?php if ($editData): ?><div class="card verifybar"><span>Editing a saved workout. Changes replace it (points are recalculated).</span><a class="btn ghost small" href="<?= e(url('workout/' . $editData['id'])) ?>">Cancel</a></div><?php endif; ?>

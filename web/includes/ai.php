@@ -171,10 +171,10 @@ function ai_note(int $uid, string $kind, string $ref, string $system, string $fa
     if ($have !== null && $have !== false) {
         return (string)$have;
     }
-    if (!ai_ready() || !ai_budget_left() || !rate_ok('ainote:' . $uid, $perDay, 86400)) {
+    if (!ai_ready() || !ai_budget_left() || !rate_ok('ainote:' . $kind . ':' . $uid, $perDay, 86400)) {
         return '';
     }
-    rate_hit('ainote:' . $uid);
+    rate_hit('ainote:' . $kind . ':' . $uid);
     $r = ai_call($system, $facts, $maxTokens);
     if (!$r['ok'] || $r['text'] === '') {
         return '';
@@ -254,6 +254,98 @@ function ai_week_card(array $u): void
 <div class="card aicard">
   <b>Your week</b>
   <p style="margin:.3rem 0 0"><?= e($t) ?></p>
+</div>
+<?php
+}
+
+
+/** Three alternative single workouts for what the member asked for today. */
+function ai_day_options(array $u, string $want, int $minutes): array
+{
+    $ex = rows("SELECT id, name FROM exercises WHERE active = 1 AND kind IN ('weight','bodyweight') ORDER BY name");
+    $list = array_map(fn($r) => $r['id'] . ':' . $r['name'], $ex);
+    $recent = array_column(rows('SELECT DISTINCT e.name FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.user_id = ? ORDER BY s.id DESC LIMIT 12', [(int)$u['id']]), 'name');
+    $sys = "You are an experienced personal trainer. The member says what they want to train today. Reply with JSON only, no prose: "
+         . '{"options":[{"name":"short name","focus":"one short line on the style","items":[{"id":123,"sets":3,"reps":"8-10"}]}]}. '
+         . "Give exactly 3 options that really differ (for example heavy and simple, higher volume, short and efficient). Use ONLY exercise ids from the list. 4 to 7 exercises each, big lifts first. "
+         . "Respect the time. Prefer exercises the member already knows when it fits. No medical advice.";
+    $usr = "Today I want: $want\nTime: $minutes minutes\nExercises I have used lately: " . implode(', ', $recent) . "\n\nExercises (id:name):\n" . implode("\n", $list);
+    $r = ai_call($sys, $usr, 1500);
+    if (!$r['ok']) {
+        return $r;
+    }
+    $t = $r['text'];
+    if (preg_match('/\{.*\}/s', $t, $m)) {
+        $t = $m[0];
+    }
+    $j = json_decode($t, true);
+    $valid = array_column($ex, 'name', 'id');
+    $opts = [];
+    foreach (array_slice((array)($j['options'] ?? []), 0, 3) as $o) {
+        $items = [];
+        foreach (array_slice((array)($o['items'] ?? []), 0, 8) as $it) {
+            $id = (int)($it['id'] ?? 0);
+            if (isset($valid[$id])) {
+                $items[] = ['id' => $id, 'name' => $valid[$id], 'sets' => max(1, min(6, (int)($it['sets'] ?? 3))), 'reps' => clean_text((string)($it['reps'] ?? ''), 12)];
+            }
+        }
+        if (count($items) >= 3) {
+            $opts[] = ['name' => clean_text((string)($o['name'] ?? 'Workout'), 40) ?: 'Workout', 'focus' => clean_text((string)($o['focus'] ?? ''), 120), 'items' => $items];
+        }
+    }
+    if (!$opts) {
+        return ['ok' => false, 'text' => '', 'error' => 'Could not build a workout this time. Try again.'];
+    }
+    return ['ok' => true, 'options' => $opts, 'error' => ''];
+}
+
+/** Monthly review from the last 30 days, with muscle balance. Made once per calendar month. */
+function ai_month_note(array $u): string
+{
+    $uid = (int)$u['id'];
+    $from = date('Y-m-d', strtotime('-30 days'));
+    $st = row('SELECT COUNT(*) n, COALESCE(SUM(points),0) pts, COALESCE(SUM(set_count),0) sets FROM workouts WHERE user_id = ? AND performed_at >= ?', [$uid, $from]);
+    if (!$st || (int)$st['n'] < 3) {
+        return '';
+    }
+    $prs = (int)val('SELECT COUNT(*) FROM workout_sets s JOIN workouts w ON w.id = s.workout_id WHERE s.user_id = ? AND s.is_pr = 1 AND w.performed_at >= ?', [$uid, $from]);
+    $heat = muscle_heat($uid, 30);
+    $areas = [];
+    foreach (muscle_areas() as $a => $regs) {
+        $areas[] = $a . ': ' . (int)round(array_sum(array_map(fn($r) => $heat[$r] ?? 0, $regs))) . ' sets';
+    }
+    $goal = (string)($u['goal'] ?? '');
+    $facts = "Last 30 days: {$st['n']} workouts, {$st['sets']} sets, $prs personal records.\nSets per body area: " . implode('; ', $areas) . '.' . ($goal !== '' ? "\nTheir stated goal: $goal." : '');
+    return ai_note($uid, 'month', date('Y-m'),
+        AI_VOICE . 'Act as an experienced personal trainer reviewing the member\'s month in max 90 words. Mention what went well, point out any body area that is clearly behind the others (if any) and give one concrete suggestion for the next month. If the goal is fat loss you may mention that tracking food and fasting at snakediet.org can help, but only in one short clause.',
+        $facts, 230, 2);
+}
+
+function ai_month_card(array $u): void
+{
+    $t = ai_month_note($u);
+    if ($t === '') {
+        return;
+    }
+    ?>
+<div class="card aicard">
+  <b>Your month</b>
+  <p style="margin:.3rem 0 0"><?= e($t) ?></p>
+</div>
+<?php
+}
+
+/** A calm pointer to snakediet.org for members who want to lose weight. */
+function snake_card(array $u): void
+{
+    if (($u['goal'] ?? '') !== 'fatloss') {
+        return;
+    }
+    ?>
+<div class="card">
+  <b>Want to lose weight?</b>
+  <p class="muted small" style="margin:.3rem 0 .6rem">The sister site snakediet.org helps with fasting and food tracking, with an AI helper. It is free and connects to your MyFitLevel account.</p>
+  <a class="btn ghost small" href="https://snakediet.org" rel="noopener">Take a look</a>
 </div>
 <?php
 }

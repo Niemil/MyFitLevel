@@ -253,6 +253,7 @@ layout_header('Routines', 'routines');
 <h1>Routines</h1>
 <p class="muted">Build your own workouts once, start them with one tap, and put them on a weekly schedule. Free for everyone.</p>
 
+<?php if (ai_ready()): ?><div class="card"><b>Not sure where to start?</b> <span class="muted small">Answer a few questions and get a plan.</span> <a class="btn small" href="<?= e(url('plan')) ?>">Plan my workouts</a></div><?php endif; ?>
 <div class="card">
   <form method="post" class="rtadd"><?= csrf_field() ?><input type="hidden" name="do" value="create">
     <input name="name" maxlength="60" placeholder="New routine, e.g. Push day" required>

@@ -290,7 +290,13 @@ layout_header('Track workout', 'log');
         <?php endforeach; ?>
       </div>
       <?php endif; ?>
-      <input type="file" name="wphotos[]" id="wphotos" accept="image/jpeg,image/png,image/webp" multiple data-max="<?= 3 - ($editData ? count($editData['images']) : 0) ?>">
+      <label class="dropzone" id="wdrop" for="wphotos">
+        <span class="dz-ico"><?= icon('photo') ?></span>
+        <span class="dz-t">Add photos</span>
+        <span class="dz-s muted">Tap to choose, or drop them here</span>
+        <input type="file" name="wphotos[]" id="wphotos" accept="image/jpeg,image/png,image/webp" multiple data-max="<?= 3 - ($editData ? count($editData['images']) : 0) ?>">
+      </label>
+      <div class="wph-new" id="wphprev"></div>
       <div class="small muted" id="wphmsg" role="status"></div>
     </div>
 

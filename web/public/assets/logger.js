@@ -810,13 +810,34 @@
 })();
 
 (function () {
-  var f = document.getElementById('wphotos'), m = document.getElementById('wphmsg');
+  var f = document.getElementById('wphotos'), m = document.getElementById('wphmsg'), prev = document.getElementById('wphprev'), dz = document.getElementById('wdrop');
   if (!f) { return; }
-  f.addEventListener('change', function () {
+  var urls = [];
+  function show() {
+    urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = [];
+    if (prev) { prev.innerHTML = ''; }
+    for (var i = 0; i < f.files.length; i++) {
+      var u = URL.createObjectURL(f.files[i]); urls.push(u);
+      if (prev) { var im = document.createElement('img'); im.src = u; im.alt = 'Selected photo'; prev.appendChild(im); }
+    }
+    if (m) { m.textContent = f.files.length ? f.files.length + ' selected' : ''; }
+  }
+  function check() {
     var max = parseInt(f.getAttribute('data-max'), 10) || 0;
     if (f.files.length > max) {
       f.value = '';
       if (m) { m.textContent = max > 0 ? 'Pick at most ' + max + ' photo' + (max === 1 ? '' : 's') + '.' : 'Remove a photo first to add another.'; }
-    } else if (m) { m.textContent = f.files.length ? f.files.length + ' selected' : ''; }
-  });
+      if (prev) { prev.innerHTML = ''; }
+      return;
+    }
+    show();
+  }
+  f.addEventListener('change', check);
+  if (dz) {
+    ['dragenter', 'dragover'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('over'); }); });
+    dz.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { f.files = e.dataTransfer.files; check(); }
+    });
+  }
 })();

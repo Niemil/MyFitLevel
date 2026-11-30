@@ -13,3 +13,4 @@ logs/
 web/**/errors.log
 *.log
 .env
+web/config/ai.json

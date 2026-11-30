@@ -9,7 +9,7 @@ if (is_file($calibFile)) {
     require_once $calibFile;
 }
 require_once __DIR__ . '/admin_stats.php';
-$tab = in_array($_GET['tab'] ?? '', ['users', 'exercises', 'site', 'fito', 'email', 'feedback', 'events', 'stats', 'game', 'tools'] + (function_exists('calib_view') ? [9 => 'calib'] : []), true) ? $_GET['tab'] : 'users';
+$tab = in_array($_GET['tab'] ?? '', ['users', 'exercises', 'site', 'fito', 'email', 'feedback', 'events', 'stats', 'game', 'tools', 'ai'] + (function_exists('calib_view') ? [9 => 'calib'] : []), true) ? $_GET['tab'] : 'users';
 $newPass = null;
 $fitoDir = APP_ROOT . '/config/fito';
 if (($_GET['tab'] ?? '') === 'fito' && isset($_GET['dl'])) {
@@ -96,6 +96,24 @@ if (is_post()) {
             flash($ok ? 'Test mail sent to ' . $to . '.' : 'Failed: ' . $err, $ok ? 'ok' : 'err');
         }
         redirect('admin?tab=email');
+    }
+    if ($do === 'ai_save' || $do === 'ai_test') {
+        $old = ai_conf();
+        if ($do === 'ai_save') {
+            $new = [
+                'key' => trim((string)($_POST['key'] ?? '')) !== '' ? trim((string)$_POST['key']) : $old['key'],
+                'model' => preg_match('/^[a-z0-9.\-]{3,60}$/', (string)($_POST['model'] ?? '')) ? (string)$_POST['model'] : 'claude-haiku-4-5',
+                'cap_kr' => max(0.5, min(500, (float)str_replace(',', '.', (string)($_POST['cap_kr'] ?? '5')))),
+                'per_day' => max(1, min(20, (int)($_POST['per_day'] ?? 3))),
+                'on' => empty($_POST['on']) ? 0 : 1,
+            ];
+            $saved = ai_conf_save($new);
+            flash($saved ? 'AI settings saved.' : 'Could not write config/ai.json. Make the config folder writable and try again.', $saved ? 'ok' : 'err');
+        } else {
+            $r = ai_call('Reply with the single word: ok', 'Test', 20);
+            flash($r['ok'] ? 'It works. The AI answered: ' . mb_substr($r['text'], 0, 40) : 'Failed: ' . $r['error'], $r['ok'] ? 'ok' : 'err');
+        }
+        redirect('admin?tab=ai');
     }
     if ($do === 'cron_token') {
         set_setting('cron_token', bin2hex(random_bytes(12)));
@@ -298,7 +316,7 @@ layout_header('Admin');
 </div>
 <?php ql_ensure_tables(); $fbNew = (int)val("SELECT COUNT(*) FROM feedback WHERE status = 'new'");
 $nav = [
-    'People' => [['users', 'Members', 'admin?tab=users'], ['feedback', 'Feedback' . ($fbNew ? ' (' . $fbNew . ')' : ''), 'admin?tab=feedback'], ['email', 'Email', 'admin?tab=email']],
+    'People' => [['users', 'Members', 'admin?tab=users'], ['feedback', 'Feedback' . ($fbNew ? ' (' . $fbNew . ')' : ''), 'admin?tab=feedback'], ['email', 'Email', 'admin?tab=email'], ['ai', 'AI helper', 'admin?tab=ai']],
     'Content' => [['exercises', 'Exercises', 'admin?tab=exercises'], ['events', 'Events', 'admin?tab=events'], ['', 'Blog', 'blog/admin'], ['game', 'Game', 'admin?tab=game'], ['fito', 'Fitocracy data', 'admin?tab=fito']],
     'Insights' => [['stats', 'Traffic and visitors', 'admin?tab=stats&sub=traffic'], ['', 'Mentions on the web', 'admin/mentions'], ['', 'Site log', 'admin/logs']],
     'Site' => array_merge([['site', 'Settings', 'admin?tab=site'], ['tools', 'Tools', 'admin?tab=tools']], function_exists('calib_view') ? [['calib', 'Calibration', 'admin?tab=calib']] : []),
@@ -474,6 +492,24 @@ $nav = [
   <?php endforeach; if (!$evs): ?><tr><td colspan="4" class="muted">No events yet.</td></tr><?php endif; ?>
   </table>
   <p class="muted small">Members see events on the feed card and at <code>/events</code>. Bonus-percent events are derived from workouts inside the window, so edits and deletions stay correct.</p>
+</div>
+<?php elseif ($tab === 'ai'):
+    $ac = ai_conf(); ?>
+<div class="card">
+  <h3>AI helper</h3>
+  <p class="muted small">Used for workout plans. The key is saved in a private file on the server (never in the database or the repo). Members never see any costs. Leave the key empty to keep the saved one.</p>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="ai_save">
+    <label>Anthropic API key <small class="muted"><?= $ac['key'] !== '' ? '(saved, type to replace)' : '(not set)' ?></small><input name="key" type="password" autocomplete="new-password" placeholder="sk-ant-..."></label>
+    <label>Model <input name="model" value="<?= e($ac['model']) ?>"></label>
+    <div class="row2">
+      <label>Monthly limit (kr) <input name="cap_kr" inputmode="decimal" value="<?= e((string)$ac['cap_kr']) ?>"></label>
+      <label>Uses per member per day <input name="per_day" type="number" min="1" max="20" value="<?= (int)$ac['per_day'] ?>"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="on" value="1" <?= !empty($ac['on']) ? 'checked' : '' ?>> AI features on</label>
+    <button class="btn" type="submit">Save</button>
+  </form>
+  <form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="do" value="ai_test"><button class="btn ghost" type="submit">Test the key</button></form>
+  <p class="small muted" style="margin-bottom:0">Estimated spend this month: <b><?= number_format(ai_spent(), 2) ?> kr</b> of <?= e((string)$ac['cap_kr']) ?> kr. When the limit is reached the helper rests until next month.</p>
 </div>
 <?php elseif ($tab === 'email'):
     $mc = mail_conf(); $ct = (string)setting('cron_token', ''); ?>

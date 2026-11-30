@@ -47,6 +47,7 @@ $routes = [
     '#^welcome$#'                  => 'welcome',
     '#^gyms$#'                     => 'gyms',
     '#^routines$#'                 => 'routines',
+    '#^plan$#'                     => 'plan',
     '#^routines/(\d+)$#'           => 'routines',
     '#^gym/new$#'                  => 'gymedit',
     '#^gym/(\d+)/edit$#'           => 'gymedit',

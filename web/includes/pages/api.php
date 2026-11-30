@@ -402,6 +402,22 @@ switch ($route) {
         rate_hit('post:' . $uid);
         json_out(['ok' => true, 'post_id' => (int)db()->lastInsertId()], 201);
 
+    case 'bodyweight':   // another site (e.g. snakediet.org) sends the latest weigh-in. POST {"kg": 81.5, "date": "2026-11-30"}; GET returns the saved weight.
+        bw_ensure();
+        if (is_post()) {
+            if (!rate_ok('apipost:' . $uid, 240, 3600)) {
+                json_out(['ok' => false, 'error' => 'Rate limit'], 429);
+            }
+            $body = json_decode((string)file_get_contents('php://input'), true);
+            $kg = is_array($body) ? (float)($body['kg'] ?? 0) : 0.0;
+            if ($kg < 20 || $kg > 400) {
+                json_out(['ok' => false, 'error' => 'Send JSON like {"kg": 81.5}'], 400);
+            }
+            q('UPDATE users SET bodyweight_kg = ?, bw_updated = ? WHERE id = ?', [round($kg, 1), now(), $uid]);
+            json_out(['ok' => true, 'kg' => round($kg, 1)]);
+        }
+        json_out(['ok' => true, 'kg' => $user['bodyweight_kg'] !== null ? (float)$user['bodyweight_kg'] : null]);
+
     case 'steps':
         if (is_post()) {
             if (!rate_ok('apipost:' . $uid, 240, 3600)) {

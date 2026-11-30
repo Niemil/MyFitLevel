@@ -17,7 +17,7 @@ $lifters = (int)val('SELECT COUNT(DISTINCT user_id) FROM workouts');
 $avgW = $lifters > 0 ? round($workouts / $lifters, 1) : 0;
 $open = setting('registration', '1') === '1';
 $name = site_name();
-$pub = feed_items(null, 'everyone', null, 6)['items'];
+$pub = array_slice(array_values(array_filter(feed_items(null, 'everyone', null, 30)['items'], fn($x) => in_array($x['type'], ['workout', 'post'], true))), 0, 6);
 
 $faq = [
     ['Is ' . $name . ' really free?', 'Yes. You can log unlimited workouts, earn points, join groups and use the leaderboard without paying. It is a community-run project with no ads.'],
@@ -105,6 +105,19 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
   </div>
 </section>
 
+<?php if ($pub): ?>
+<section class="livefeed" aria-label="Happening now">
+  <h2>Happening now</h2>
+  <?php foreach ($pub as $it): $r = $it['row'];
+      $who = display_name($r);
+      if ($it['type'] === 'workout') { $txt = $who . ' worked out' . ((int)$r['points'] > 0 ? ', +' . number_format((int)$r['points']) . ' pts' : ''); $href = 'workout/' . (int)$r['id']; }
+      elseif ($it['type'] === 'post') { $txt = $who . ' posted'; $href = 'post/' . (int)$r['id']; }
+      else { continue; } ?>
+  <a href="<?= e(url($href)) ?>"><span><?= e($txt) ?></span><small><?= e(rel_time((string)$it['time'])) ?></small></a>
+  <?php endforeach; ?>
+</section>
+<?php endif; ?>
+
 <?php require APP_ROOT . '/includes/views/home_story.php'; ?>
 
 <section class="sect rv dressdemo" id="dressdemo">
@@ -165,13 +178,6 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
   </video>
 </section>
 
-<?php if ($pub): ?>
-<section class="sect rv">
-  <h2>Happening now</h2>
-  <p class="sub">Fresh workouts and posts from the community.</p>
-  <div class="narrowcol"><?php render_feed_items($pub, null); ?></div>
-</section>
-<?php endif; ?>
 
 <section class="features rv" aria-label="Features">
   <div class="card"><span class="fic">🎮</span><h3>Level up</h3><p>Every set earns points. Heavier lifts and harder work pay more, and personal records give bonus points.</p></div>
@@ -227,4 +233,4 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
   <a class="btn big" href="<?= e(url('register')) ?>">Create a free account</a>
 </div>
 <?php endif; ?>
-<?php layout_footer('', ['home.js', 'game.js', 'landdress.js', 'story.js']); ?>
+<?php layout_footer('', ['home.js', 'game.js', 'landdress.js', 'gsap.min.js', 'ScrollTrigger.min.js', 'story.js']); ?>

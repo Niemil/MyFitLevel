@@ -11,59 +11,63 @@ if (!empty($landBoss)) {
 
 <section class="story" id="story" aria-label="How it works">
   <div class="story-in">
-    <div class="story-stage" aria-hidden="true">
-      <div class="phone">
-        <div class="scene on">
+    <div class="story-pin">
+<div class="phone">
+        <div class="scene fx-up on">
           <h4>Bench press</h4>
           <div class="mrow"><i>✓</i>60 kg × 8<small>+31</small></div>
           <div class="mrow"><i>✓</i>65 kg × 8<small>+34</small></div>
           <div class="mrow"><i>✓</i>70 kg × 6<small>+38 PR</small></div>
-          <div class="mpts"><b data-to="103">0</b><span>points earned</span></div>
+          <div class="mpts"><span>This exercise</span><b>+<u data-to="103">0</u></b><span>points</span></div>
         </div>
-        <div class="scene">
+        <div class="scene fx-zoom">
           <h4>Your level</h4>
           <div class="mlevel"><div class="big">Level 12</div><span class="pop">LEVEL UP</span></div>
           <div class="mbar"><b style="--w:100%"></b></div>
         </div>
-        <div class="scene">
+        <div class="scene fx-shake">
           <h4>Weekly boss</h4>
           <div class="boss"><?= e($bossEmoji) ?><span class="dmg a">-420</span><span class="dmg b">-615</span><span class="dmg c">-380</span></div>
           <div class="mbar"><b style="--w:38%"></b></div>
           <div class="mrow">Everyone's workouts hit it<small>38% left</small></div>
         </div>
-        <div class="scene">
+        <div class="scene fx-left">
           <h4>Ask for a workout</h4>
           <div class="mtype">Push day, 45 minutes</div>
           <div class="opt"><b>Heavy and simple</b><span>5 exercises, low reps</span></div>
           <div class="opt"><b>More volume</b><span>6 exercises, 3 x 10</span></div>
           <div class="opt"><b>Short and efficient</b><span>4 exercises, 35 min</span></div>
         </div>
-        <div class="scene">
+        <div class="scene fx-flip">
           <h4>Muscle levels</h4>
           <?php foreach ([['Chest', 8, 72], ['Back', 6, 55], ['Shoulders', 5, 40], ['Arms', 7, 64], ['Core', 4, 30], ['Legs', 9, 85]] as [$mn, $ml, $mw]): ?>
           <div class="mus"><span><?= e($mn) ?></span><div class="mbar"><b style="--w:<?= $mw ?>%"></b></div><em><?= $ml ?></em></div>
           <?php endforeach; ?>
         </div>
-        <div class="scene">
+        <div class="scene fx-right">
           <h4>Feed</h4>
           <div class="feedc"><b>New personal record</b><span>Back squat, 100 kg x 5</span><br><span class="pr">12 props</span></div>
           <div class="feedc"><b>Level 15 reached</b><span>Your friends can cheer you on</span></div>
           <div class="feedc"><b>Team boss defeated</b><span>Shared loot for everyone who hit it</span></div>
         </div>
       </div>
+
+      <div class="caps">
+      <div class="cap on"><span class="st-k">01</span><h2 class="shine"><span>Log a set in seconds</span></h2><p>Pick an exercise, nudge weight and reps, tick the set. Every set earns points.</p></div>
+      <div class="cap"><span class="st-k">02</span><h2 class="shine"><span>Watch your level climb</span></h2><p>Points build your level from 1 to 100. Heavier lifts and personal records pay more.</p></div>
+      <div class="cap"><span class="st-k">03</span><h2 class="shine"><span>Fight the weekly boss</span></h2><p>Every workout hits the boss. Take it down together for coins and rare gear.</p></div>
+      <div class="cap"><span class="st-k">04</span><h2 class="shine"><span>Tell the AI what you feel like</span></h2><p>Say "push day" and get three workouts to choose from. Pick one and it opens, ready to log.</p></div>
+      <div class="cap"><span class="st-k">05</span><h2 class="shine"><span>Every muscle levels up</span></h2><p>Train an area and it grows. Cover all six in a week for a damage bonus against the boss.</p></div>
+      <div class="cap"><span class="st-k">06</span><h2 class="shine"><span>Train with people</span></h2><p>Follow friends, give props, join teams and groups, and take on challenges together.</p></div>
+      </div>
+      <div class="sdots" aria-hidden="true"><i class=on></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
-    <ol class="story-steps">
-      <li class="st on"><span class="st-k">01</span><h2 class="shine">Log a set in seconds</h2><p>Pick an exercise, nudge weight and reps, tick the set. Your last session is pre-filled and every set earns points.</p></li>
-      <li class="st"><span class="st-k">02</span><h2 class="shine">Watch your level climb</h2><p>Points build your level from 1 to 100. Heavier lifts and personal records pay more.</p></li>
-      <li class="st"><span class="st-k">03</span><h2 class="shine">Fight the weekly boss</h2><p>Every workout hits the boss. Take it down together for coins and rare gear.</p></li>
-      <li class="st"><span class="st-k">04</span><h2 class="shine">Tell the AI what you feel like</h2><p>Say "push day" and get three workouts to choose from. Pick one and it opens, ready to log.</p></li>
-      <li class="st"><span class="st-k">05</span><h2 class="shine">Every muscle levels up</h2><p>Train an area and it grows. Cover all six in a week for a damage bonus against the boss.</p></li>
-      <li class="st"><span class="st-k">06</span><h2 class="shine">Train with people</h2><p>Follow friends, give props, join teams and groups, and take on challenges together.</p></li>
-    </ol>
+    <ol class="story-steps" aria-hidden="true"><li class="st"></li><li class="st"></li><li class="st"></li><li class="st"></li><li class="st"></li><li class="st"></li></ol>
   </div>
 </section>
 
 <section class="aishow rv" aria-label="AI coach">
+  <div class="ai-band" aria-hidden="true"><span>PLANS &middot; NOTES &middot; REVIEWS &middot; WORKOUT IDEAS &middot; PLANS &middot; NOTES &middot; REVIEWS &middot; WORKOUT IDEAS</span></div>
   <p class="ai-big" aria-hidden="true">AI</p>
   <h2>A coach in your pocket, free for everyone</h2>
   <p class="sub">Plans, notes and reviews written for your own training. Examples below.</p>

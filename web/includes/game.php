@@ -1939,3 +1939,32 @@ function game_boss_arena(array $u, ?array $b = null): void
 </section>
 <?php
 }
+
+
+/**
+ * Quiet thank-you coins for taking part: a post every 3 hours, a few real comments a day, a few props a day.
+ * Only on other members' items, never shown in the feed; it appears in the coin history on the profile/shop.
+ */
+function community_reward(int $uid, string $kind, int $ownerId, string $body = ''): void
+{
+    if (setting('game_tables_ok9') !== '1') {
+        return;
+    }
+    if ($kind === 'post') {
+        if (mb_strlen(trim($body)) >= 12 && rate_ok('crw_post:' . $uid, 1, 10800)) {
+            rate_hit('crw_post:' . $uid);
+            game_coins_add($uid, 4, 'community', 'Thanks for posting');
+        }
+        return;
+    }
+    if ($ownerId === $uid) {
+        return;
+    }
+    if ($kind === 'comment' && mb_strlen(trim($body)) >= 8 && rate_ok('crw_com:' . $uid, 5, 86400)) {
+        rate_hit('crw_com:' . $uid);
+        game_coins_add($uid, 2, 'community', 'Thanks for commenting');
+    } elseif ($kind === 'props' && rate_ok('crw_props:' . $uid, 10, 86400)) {
+        rate_hit('crw_props:' . $uid);
+        game_coins_add($uid, 1, 'community', 'Thanks for giving props');
+    }
+}

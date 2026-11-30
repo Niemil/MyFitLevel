@@ -21,6 +21,32 @@ function can_see_member(array $owner, ?array $viewer): bool
 }
 
 /** SQL fragment limiting rows to members the viewer may see. $a = users alias. */
+/** Per-item switch: a workout or post can be hidden from people who are not logged in. */
+function item_vis_ensure(): void
+{
+    if (setting('item_vis_ok1') === '1') {
+        return;
+    }
+    foreach (['workouts', 'posts'] as $t) {
+        if (!row("SHOW COLUMNS FROM $t LIKE 'hide_public'")) {
+            q("ALTER TABLE $t ADD COLUMN hide_public TINYINT(1) NOT NULL DEFAULT 0");
+        }
+    }
+    set_setting('item_vis_ok1', '1');
+}
+
+/** Small public / members-only switch shown to the owner of a workout or post. */
+function item_vis_form(string $kind, int $id, int $hidden): void
+{
+    ?>
+<form method="post" action="<?= e(url('act/item_vis')) ?>" class="center itemvis">
+  <?= csrf_field() ?><input type="hidden" name="kind" value="<?= e($kind) ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="hide" value="<?= $hidden ? 0 : 1 ?>">
+  <span class="muted small"><?= $hidden ? 'Members only: visitors who are not logged in cannot see this.' : 'Public: anyone can see this if your profile is public.' ?></span>
+  <button class="btn ghost small" type="submit"><?= $hidden ? 'Make public' : 'Members only' ?></button>
+</form>
+    <?php
+}
+
 function visibility_sql(?array $viewer, string $a = 'us'): array
 {
     if (!$viewer) {
@@ -52,6 +78,7 @@ function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?
         $uc[] = $vs;
         $up = array_merge($up, $vparams);
     }
+    item_vis_ensure();
     $lim = $limit + 1;
     $kinds = [
         'workout' => ['SELECT w.*, us.username, us.display_name, us.avatar_token, us.level FROM workouts w JOIN users us ON us.id = w.user_id', 'w.performed_at', 'w.id'],
@@ -77,6 +104,9 @@ function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?
         $ord = $def[4] ?? $tcol;
         $cond = $uc;
         $par = $up;
+        if (!$viewer && ($type === 'workout' || $type === 'post')) {
+            $cond[] = substr($tcol, 0, 1) . '.hide_public = 0';
+        }
         if ($before) {
             $cond[] = "$tcol < ?"; $par[] = $before;
         }
@@ -314,10 +344,9 @@ function event_row(string $type, array $r, string $time, ?array $viewer, bool $f
     $st = $GLOBALS['EVENT_STATS'][$key];
     $href = url('event?k=' . rawurlencode($key));
     ?>
-<article class="card eventrow">
-  <a href="<?= e(url('u/' . $r['username'])) ?>"><?= uavatar($r, 34) ?></a>
-  <div class="grow">
-    <div class="evline"><span class="evic" aria-hidden="true"><?= $icon ?></span> <a class="uname<?= uname_cls((string)$r['username']) ?>" href="<?= e(url('u/' . $r['username'])) ?>"><?= e(display_name($r)) ?></a> <span class="muted"><?= $head ?></span> <b><?= e($title) ?></b> <span class="muted small">· <?= e(rel_time($time)) ?></span></div>
+<details class="eventchip">
+  <summary><span class="evic" aria-hidden="true"><?= $icon ?></span><span class="evt"><a class="uname<?= uname_cls((string)$r['username']) ?>" href="<?= e(url('u/' . $r['username'])) ?>"><?= e(display_name($r)) ?></a> <span class="muted"><?= $head ?></span> <b><?= e($title) ?></b></span><small class="muted"><?= (int)$st['props'] ? (int)$st['props'] . ' props · ' : '' ?><?= e(rel_time($time)) ?></small></summary>
+  <div class="evbody">
     <?php if ($desc !== ''): ?><div class="muted small"><?= e($desc) ?></div><?php endif; ?>
     <div class="evact">
       <?php if ($viewer): ?>
@@ -332,7 +361,7 @@ function event_row(string $type, array $r, string $time, ?array $viewer, bool $f
       <a class="act" href="<?= e($href) ?>#comments"><?= icon('chat') ?> <?= (int)$st['comments'] ?> Comments</a>
     </div>
   </div>
-</article>
+</details>
 <?php
 }
 

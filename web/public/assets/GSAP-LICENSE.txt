@@ -1,0 +1,1 @@
+GSAP (gsap.min.js, ScrollTrigger.min.js) is used under the GSAP Standard License, see https://gsap.com/standard-license/

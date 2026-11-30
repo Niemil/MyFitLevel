@@ -13,7 +13,9 @@ if (!$w) {
     layout_footer();
     exit;
 }
-if (!can_see_member($w, $u)) {
+item_vis_ensure();
+$w['hide_public'] = (int)val('SELECT hide_public FROM workouts WHERE id = ?', [$wid]);
+if (!can_see_member($w, $u) || (!$u && $w['hide_public'])) {
     http_response_code(403);
     layout_header('Private');
     echo '<div class="card center"><h2>This workout is private</h2><p class="muted">' . ($u ? 'The member shares it with their followers only.' : '<a href="' . e(url('login')) . '">Log in</a> to see it.') . '</p></div>';
@@ -115,7 +117,7 @@ layout_header('Workout', $u ? 'feed' : '');
   <?php else: ?><p class="muted small"><a href="<?= e(url('login')) ?>">Log in</a> to comment.</p><?php endif; ?>
 </div>
 
-<?php if ($u && (int)$w['user_id'] === $uid): ?>
+<?php if ($u && (int)$w['user_id'] === $uid): item_vis_form('workout', $wid, (int)$w['hide_public']); ?>
 <form method="post" action="<?= e(url('act/workout_delete')) ?>" class="center" data-confirm="Delete this workout? Its points will be removed.">
   <?= csrf_field() ?><input type="hidden" name="workout_id" value="<?= $wid ?>">
   <button class="btn danger ghost small" type="submit"><?= icon('trash') ?> Delete workout</button>

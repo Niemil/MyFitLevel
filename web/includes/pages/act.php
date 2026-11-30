@@ -32,6 +32,7 @@ switch ($action) {
             }
             q('INSERT IGNORE INTO props (workout_id, user_id, created_at) VALUES (?,?,?)', [$wid, $uid, now()]);
             rate_hit('props:' . $uid);
+            community_reward($uid, 'props', (int)$w['user_id']);
             notify((int)$w['user_id'], $uid, 'props', $wid);
             check_awards($uid);
         }
@@ -71,6 +72,7 @@ switch ($action) {
         }
         q('INSERT INTO comments (workout_id, user_id, body, created_at) VALUES (?,?,?,?)', [$wid, $uid, $body, now()]);
         rate_hit('comment:' . $uid);
+        community_reward($uid, 'comment', (int)$w['user_id'], $body);
         notify((int)$w['user_id'], $uid, 'comment', $wid);
         check_awards($uid);
         break;
@@ -163,6 +165,7 @@ switch ($action) {
             q('INSERT INTO posts (user_id, body, created_at) VALUES (?,?,?)', [$uid, $body, now()]);
             $newPost = (int)db()->lastInsertId();
             rate_hit('post:' . $uid);
+            community_reward($uid, 'post', $uid, $body);
             $bad = null;
             foreach ($files as $f) {
                 $r = image_store($f, $uid, 'post', $newPost);
@@ -213,6 +216,7 @@ switch ($action) {
             } elseif (rate_ok('props:' . $uid, 200, 3600)) {
                 q('INSERT IGNORE INTO event_props (ekey, user_id, created_at) VALUES (?,?,?)', [$ekey, $uid, now()]);
                 rate_hit('props:' . $uid);
+                community_reward($uid, 'props', (int)$owner['id']);
                 notify((int)$owner['id'], $uid, 'event_props', null, $ekey);
             }
             $result['on'] = !$has;
@@ -224,6 +228,7 @@ switch ($action) {
         if (!rate_ok('comment:' . $uid, 30, 600)) { flash('Too many comments. Try again in a few minutes.', 'err'); break; }
         q('INSERT INTO event_comments (ekey, user_id, body, created_at) VALUES (?,?,?,?)', [$ekey, $uid, $body, now()]);
         rate_hit('comment:' . $uid);
+        community_reward($uid, 'comment', (int)$owner['id'], $body);
         notify((int)$owner['id'], $uid, 'event_comment', null, $ekey);
         break;
 
@@ -240,6 +245,7 @@ switch ($action) {
         } elseif (rate_ok('props:' . $uid, 200, 3600)) {
             q('INSERT IGNORE INTO post_props (post_id, user_id, created_at) VALUES (?,?,?)', [$pid, $uid, now()]);
             rate_hit('props:' . $uid);
+            community_reward($uid, 'props', (int)$po['user_id']);
             notify((int)$po['user_id'], $uid, 'post_props', $pid);
         }
         $result['on'] = !$has;
@@ -260,6 +266,7 @@ switch ($action) {
         }
         q('INSERT INTO post_comments (post_id, user_id, body, created_at) VALUES (?,?,?,?)', [$pid, $uid, $body, now()]);
         rate_hit('comment:' . $uid);
+        community_reward($uid, 'comment', (int)$po['user_id'], $body);
         notify((int)$po['user_id'], $uid, 'post_comment', $pid);
         break;
 
@@ -285,6 +292,14 @@ switch ($action) {
             }
         }
         redirect('today');
+
+    case 'item_vis':
+        item_vis_ensure();
+        $tb = ($_POST['kind'] ?? '') === 'post' ? 'posts' : 'workouts';
+        $iid = (int)($_POST['id'] ?? 0);
+        q("UPDATE $tb SET hide_public = ? WHERE id = ? AND user_id = ?", [empty($_POST['hide']) ? 0 : 1, $iid, $uid]);
+        flash(empty($_POST['hide']) ? 'Now public.' : 'Now visible to members only.');
+        redirect(($tb === 'posts' ? 'post/' : 'workout/') . $iid);
 
     case 'workout_delete':
         $wid = (int)($_POST['workout_id'] ?? 0);

@@ -4,9 +4,8 @@
 @keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
 
 /* ---------- pinned story ---------- */
-.story{margin:34px calc(50% - 50vw) 10px;padding:0 max(16px,calc(50vw - 520px))}
-.story-in{display:grid;grid-template-columns:1fr;gap:0}
-.story-stage{position:sticky;top:62px;z-index:2;height:44vh;min-height:300px;display:grid;place-items:center;background:linear-gradient(var(--bg) 78%,transparent)}
+.story{margin:20px calc(50% - 50vw) 0;padding:0 max(16px,calc(50vw - 520px));overflow:clip}
+.story-in{position:relative}
 .phone{position:relative;width:min(300px,78vw);height:100%;max-height:420px;border-radius:30px;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);box-shadow:0 30px 70px -30px rgba(139,92,255,.55),0 0 0 6px rgba(255,255,255,.03);overflow:hidden}
 .phone:before{content:"";position:absolute;left:50%;top:9px;width:70px;height:6px;margin-left:-35px;border-radius:6px;background:var(--line);z-index:3}
 .scene{position:absolute;inset:0;padding:30px 16px 16px;display:flex;flex-direction:column;gap:9px;opacity:0;transform:translateY(14px) scale(.98);transition:opacity .45s,transform .45s;pointer-events:none}
@@ -51,18 +50,39 @@
 .scene.on .pr{animation:beat 1.2s 1.2s 2}
 @keyframes beat{50%{transform:scale(1.14)}}
 
-.story-steps{list-style:none;margin:0;padding:0;counter-reset:s}
-.st{min-height:62vh;display:flex;flex-direction:column;justify-content:center;padding:18px 4px;opacity:.28;transform:translateY(10px);transition:opacity .4s,transform .4s}
-.st.on{opacity:1;transform:none}
-.st-k{font-weight:800;color:var(--g2);letter-spacing:.12em;font-size:.8rem}
-.st h2{margin:.25rem 0 .5rem;font-size:clamp(1.9rem,7vw,3.3rem);line-height:1.05;letter-spacing:-.035em}
-.st p{margin:0;color:var(--muted);font-size:1.05rem;max-width:34ch}
+.story-steps{list-style:none;margin:0;padding:0}
+.story-steps .st{height:62vh}
+.story-pin{position:sticky;top:58px;height:calc(100svh - 58px);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:10px 0 14px;overflow:hidden}
+.story-pin .phone{align-self:center;justify-self:center;height:100%;max-height:min(440px,100%)}
+.caps{position:relative;min-height:150px;text-align:left}
+.cap{position:absolute;left:0;right:0;top:0;opacity:0;pointer-events:none}
+.cap.on{opacity:1}
+.cap h2{margin:.2rem 0 .45rem;font-size:clamp(1.8rem,8vw,3.2rem);line-height:1.05;letter-spacing:-.035em;overflow:hidden;padding-bottom:.08em}
+.cap h2 span{display:inline-block;transform:translateY(105%)}
+.cap.on h2 span{animation:capin .7s cubic-bezier(.2,.9,.2,1) forwards}
+.cap .st-k,.cap p{opacity:0;transform:translateY(10px)}
+.cap.on .st-k{animation:fadeup .5s .05s forwards}.cap.on p{animation:fadeup .6s .3s forwards}
+@keyframes capin{to{transform:none}}@keyframes fadeup{to{opacity:1;transform:none}}
+.st-k{display:block;font-weight:800;color:var(--g2);letter-spacing:.12em;font-size:.8rem}
+.cap p{margin:0;color:var(--muted);font-size:1.02rem;max-width:36ch}
+.sdots{position:absolute;right:2px;top:50%;display:flex;flex-direction:column;gap:7px;transform:translateY(-50%)}
+.sdots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:all .3s}
+.sdots i.on{background:var(--g1);height:18px;border-radius:6px}
+/* a different entrance for every scene */
+.scene.fx-zoom{transform:scale(.8)}.scene.fx-shake{transform:translateY(-30px) rotate(-2deg)}.scene.fx-left{transform:translateX(-40px)}
+.scene.fx-flip{transform:perspective(600px) rotateY(60deg)}.scene.fx-right{transform:translateX(40px)}
+.scene.on{opacity:1;transform:none}
+.phone{animation:bob 7s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(.4deg)}}
+.phone:after{content:"";position:absolute;inset:0;border-radius:30px;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.06) 50%,transparent 65%);transform:translateX(-120%);animation:sweep 6s infinite;pointer-events:none;z-index:4}
+.mpts u{text-decoration:none}
 @media(min-width:860px){
-  .story-in{grid-template-columns:1fr 1fr;gap:48px}
-  .story-stage{order:2;top:11vh;height:78vh;max-height:640px;background:none}
-  .phone{width:340px;max-height:600px}
-  .story-steps{order:1}
-  .st{min-height:82vh}
+  .story-pin{grid-template-rows:none;grid-template-columns:1fr 1fr;align-items:center;gap:48px;top:62px}
+  .story-pin .phone{order:2;width:340px;height:min(78vh,600px);max-height:none}
+  .caps{order:1;min-height:260px}
+  .cap h2{font-size:clamp(2.6rem,5vw,4.2rem)}
+  .cap p{font-size:1.15rem}
+  .sdots{right:calc(50% - 540px)}
   .scene{padding:34px 20px 20px}
 }
 
@@ -102,3 +122,26 @@
 @media(min-width:701px){.dressdemo .dd-stage{position:sticky;top:90px;align-self:start}.dressdemo .dd-wrap{align-items:start}}
 
 @media(prefers-reduced-motion:reduce){.shine,.ai-big,.aic:before{animation:none}.scene,.st{transition:none}.scene.on .mrow i,.scene.on .pop,.scene.on .opt,.scene.on .mtype{animation-duration:.01s;animation-delay:0s!important}}
+
+/* ---------- GSAP mode: the script drives everything scrubbed to the scroll ---------- */
+.gs .scene,.gs .cap{transition:none}
+.gs .phone{animation:none;will-change:transform}
+.gs .cap h2.shine{background:none;animation:none;color:var(--text);-webkit-text-fill-color:currentColor}
+.gs .cap h2 span{transform:none;animation:none!important;display:inline}
+.gs .cap h2 .w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .04em .12em}
+.gs .cap h2 .w>span{display:inline-block;will-change:transform,filter;background:linear-gradient(100deg,var(--text) 0%,var(--text) 40%,var(--g1) 50%,var(--g2) 60%,var(--text) 70%,var(--text) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 6s linear infinite!important}
+.gs .cap .st-k,.gs .cap p{animation:none!important}
+.gs .story-pin:before{content:"";position:absolute;inset:0;background:radial-gradient(45% 40% at 50% 45%,hsla(var(--hue,260),90%,62%,.22),transparent 70%);pointer-events:none}
+@media(min-width:860px){.gs .story-pin:before{background:radial-gradient(30% 45% at 72% 50%,hsla(var(--hue,260),90%,62%,.24),transparent 70%)}}
+.gs .story-steps .st{height:70vh}
+.ai-band{display:block;overflow:hidden;white-space:nowrap;margin:0 calc(50% - 50vw) 26px;padding:0;font-size:clamp(2.4rem,9vw,5.5rem);font-weight:900;letter-spacing:-.04em;line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--line);user-select:none}
+.ai-band span{display:inline-block;will-change:transform}
+@media(prefers-reduced-motion:reduce){.gs .cap h2 .w>span{animation:none!important}}
+
+/* ---------- Happening now: one thin line per event ---------- */
+.livefeed{max-width:620px;margin:6px auto 0;padding:0 4px}
+.livefeed h2{margin:0 0 6px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.livefeed a{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;font-size:.92rem}
+.livefeed a:hover span{color:var(--g2)}
+.livefeed a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.livefeed small{color:var(--muted);white-space:nowrap}

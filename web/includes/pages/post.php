@@ -5,7 +5,9 @@ $u = me();
 $uid = $u ? (int)$u['id'] : 0;
 $pid = (int)$args[0];
 $p = row('SELECT p.*, us.username, us.display_name, us.avatar_token, us.level, us.visibility FROM posts p JOIN users us ON us.id = p.user_id WHERE p.id = ? AND us.is_banned = 0', [$pid]);
-if (!$p || !can_see_member($p, $u)) {
+item_vis_ensure();
+if ($p) { $p['hide_public'] = (int)val('SELECT hide_public FROM posts WHERE id = ?', [$pid]); }
+if (!$p || !can_see_member($p, $u) || (!$u && $p['hide_public'])) {
     http_response_code($p ? 403 : 404);
     layout_header('Not found');
     echo '<div class="card center"><h2>' . ($p ? 'This post is private' : 'Post not found') . '</h2></div>';
@@ -48,6 +50,7 @@ layout_header('Post', $u ? 'feed' : '');
   <?php else: ?><p class="muted small"><a href="<?= e(url('login')) ?>">Log in</a> to comment.</p><?php endif; ?>
 </div>
 <?php if ($u && (int)$p['user_id'] === $uid): ?>
+<?php item_vis_form('post', $pid, (int)$p['hide_public']); ?>
 <form method="post" action="<?= e(url('act/post_delete')) ?>" class="center" data-confirm="Delete this post?">
   <?= csrf_field() ?><input type="hidden" name="post_id" value="<?= $pid ?>"><input type="hidden" name="back" value="feed">
   <button class="btn danger ghost small" type="submit"><?= icon('trash') ?> Delete post</button>

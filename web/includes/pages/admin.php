@@ -244,7 +244,9 @@ if (is_post()) {
             }
             elseif ($p === 'sprint') { [$title, $desc, $kind, $pct, $target, $reward, $s, $e2] = ['Four-day sprint', 'Train on 4 different days this week for a big bonus.', 'goal', 0, 4, 1500, strtotime('monday this week 00:00'), strtotime('monday next week 00:00')]; }
         }
-        if ($title === '' || !$s || !$e2 || $e2 <= $s || ($kind === 'boost' && $pct + $gc + $gd < 1) || ($kind === 'goal' && ($target < 1 || $reward < 1))) {
+        if ($title !== '' && $s && val('SELECT id FROM events WHERE title = ? AND starts_at = ? AND ends_at = ? LIMIT 1', [$title, date('Y-m-d H:i:s', $s), date('Y-m-d H:i:s', (int)$e2)])) {
+            flash('That event already exists, so it was not added twice.', 'err');
+        } elseif ($title === '' || !$s || !$e2 || $e2 <= $s || ($kind === 'boost' && $pct + $gc + $gd < 1) || ($kind === 'goal' && ($target < 1 || $reward < 1))) {
             flash('Fill in a title, valid dates and either a percent (bonus) or days + reward (goal).', 'err');
         } else {
             q('INSERT INTO events (title, description, kind, pct, target, reward, starts_at, ends_at, created_at, game_coin_pct, game_dmg_pct) VALUES (?,?,?,?,?,?,?,?,?,?,?)',

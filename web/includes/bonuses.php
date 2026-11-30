@@ -248,11 +248,27 @@ function seasons_sync(bool $force = false): int
     }
     events_ensure();
     set_setting('seasons_day', date('Y-m-d'));
+    if (setting('events_dedupe_ok1') !== '1') {
+        // One-time cleanup: identical boost events (same title, start and end) keep only the oldest.
+        try {
+            db()->exec("DELETE e FROM events e JOIN events o ON o.title = e.title AND o.starts_at = e.starts_at AND o.ends_at = e.ends_at AND o.kind = e.kind AND o.id < e.id WHERE e.kind = 'boost'");
+            set_setting('events_dedupe_ok1', '1');
+            rules_mark();
+        } catch (Throwable $ex) {
+            error_log('events dedupe: ' . $ex->getMessage());
+        }
+    }
     $done = seasons_done();
     $n = 0;
     foreach ([(int)date('Y'), (int)date('Y') + 1] as $y) {
         foreach (seasons_plan($y) as $k => $s) {
             if ($s[4] <= time() || in_array($y . ':' . $k, $done, true)) {
+                continue;
+            }
+            // Already added by hand (admin preset) with the same title and start: do not add a second copy.
+            if (val('SELECT id FROM events WHERE title = ? AND starts_at = ? LIMIT 1', [$s[1], date('Y-m-d H:i:s', $s[3])])) {
+                $done[] = $y . ':' . $k;
+                set_setting('seasons_done', json_encode(array_values(array_unique($done))));
                 continue;
             }
             seasons_insert($y . ':' . $k, $s);

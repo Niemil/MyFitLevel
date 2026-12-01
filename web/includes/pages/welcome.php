@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/* First-run setup shown right after registering: weight, gender, goal and gym in one friendly step. Everything is optional. */
+/* First-run setup shown right after registering: companion, weight, gender, goal and gym in one friendly step. Everything is optional. */
 
 $u = require_login();
 $uid = (int)$u['id'];
@@ -9,7 +9,7 @@ $uid = (int)$u['id'];
 if (is_post()) {
     csrf_check();
     if (($_POST['do'] ?? '') === 'save') {
-        $unit = ($_POST['unit'] ?? $u['unit']) === 'lb' ? 'lb' : 'kg';
+        $unit = $u['unit'] === 'lb' ? 'lb' : 'kg';   // chosen when joining; changed in Settings
         $bwIn = trim((string)($_POST['bodyweight'] ?? ''));
         $bw = null;
         if ($bwIn !== '') {
@@ -21,7 +21,11 @@ if (is_post()) {
         $goal = in_array($_POST['goal'] ?? '', ['strength', 'muscle', 'fatloss', 'endurance', 'health'], true) ? $_POST['goal'] : null;
         $gym = (int)($_POST['gym'] ?? 0);
         $gymOk = $gym > 0 && row('SELECT id FROM gyms WHERE id = ? AND is_public = 1', [$gym]);
-        q('UPDATE users SET unit = ?, bodyweight_kg = COALESCE(?, bodyweight_kg), gender = COALESCE(?, gender), goal = COALESCE(?, goal) WHERE id = ?', [$unit, $bw, $g, $goal, $uid]);
+        q('UPDATE users SET bodyweight_kg = COALESCE(?, bodyweight_kg), gender = COALESCE(?, gender), goal = COALESCE(?, goal) WHERE id = ?', [$bw, $g, $goal, $uid]);
+        $sp = (string)($_POST['species'] ?? '');
+        if (isset(FITO_SPECIES[$sp]) && fito_look($uid)['picks'] === 0) {   // the first pick is free
+            q('INSERT INTO char_look (user_id, species, eye, picks, updated_at) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE species = VALUES(species), picks = 1, updated_at = VALUES(updated_at)', [$uid, $sp, 'ice', 1, now()]);
+        }
         if ($gymOk) {
             q('UPDATE users SET default_gym_id = ? WHERE id = ?', [$gym, $uid]);
             q('INSERT IGNORE INTO gym_saved (user_id, gym_id) VALUES (?, ?)', [$uid, $gym]);
@@ -40,13 +44,14 @@ layout_header('Welcome', '', []);
 <div class="card narrow welcome">
   <div class="center"><?= mascot('cheer', 84) ?></div>
   <h2 class="center">Welcome to <?= e(site_name()) ?>, <?= e(display_name($u)) ?>!</h2>
-  <p class="muted center">Four quick questions so your points and stats fit you. Everything is optional and you can change it any time in Settings.</p>
+  <p class="muted center">A few quick questions so your points and stats fit you. Everything is optional and you can change it any time in Settings.</p>
   <form method="post">
     <?= csrf_field() ?><input type="hidden" name="do" value="save">
     <fieldset class="seg">
-      <legend>Units</legend>
-      <label><input type="radio" name="unit" value="kg" <?= $unit === 'kg' ? 'checked' : '' ?>><span>kg</span></label>
-      <label><input type="radio" name="unit" value="lb" <?= $unit === 'lb' ? 'checked' : '' ?>><span>lb</span></label>
+      <legend>Pick your companion <small class="muted">(the animal that trains with you. Change it later under Character)</small></legend>
+      <?php foreach (FITO_SPECIES as $k => $l): ?>
+        <label><input type="radio" name="species" value="<?= e($k) ?>" <?= $k === 'wolf' ? 'checked' : '' ?>><span style="display:flex;align-items:center;justify-content:center;gap:8px"><?= fito_species_face($k, 'ice', 40) ?><?= e($l) ?></span></label>
+      <?php endforeach; ?>
     </fieldset>
     <label>Your bodyweight <small class="muted">(used for pull-ups, dips and other bodyweight moves; never shown to others)</small>
       <input name="bodyweight" inputmode="decimal" placeholder="<?= $unit === 'lb' ? '165' : '75' ?>" maxlength="6">

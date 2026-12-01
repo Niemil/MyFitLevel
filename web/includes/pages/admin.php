@@ -606,9 +606,9 @@ $byDay = rows('SELECT DATE(created_at) d, COUNT(*) n, SUM(kr) kr FROM ai_usage W
   <form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="do" value="mail_test"><button class="btn ghost" type="submit">Send test mail to me</button></form>
 </div>
 <div class="card">
-  <h3>Latest sending attempts</h3>
+  <h3>Latest sending attempts <span class="muted small">(last 40)</span></h3>
   <?php $ml = json_decode((string)setting('mail_log', '[]'), true) ?: []; if (!$ml): ?><p class="muted small">Nothing sent yet.</p><?php endif; ?>
-  <?php foreach ($ml as $m): ?><p class="small"><?= $m['ok'] ? '✅' : '❌' ?> <?= e($m['t']) ?> → <?= e($m['to']) ?> <?= $m['ok'] ? '' : '<br><span class="muted">' . e($m['err']) . '</span>' ?></p><?php endforeach; ?>
+  <?php foreach ($ml as $m): ?><p class="small"><?= $m['ok'] ? '✅' : '❌' ?> <?= e($m['t']) ?> → <?= e($m['to']) ?><?= !empty($m['s']) ? ' · ' . e($m['s']) : '' ?> <?= $m['ok'] ? '' : '<br><span class="muted">' . e($m['err']) . '</span>' ?></p><?php endforeach; ?>
 </div>
 <div class="card">
   <h3>Reminder mails ("we miss you")</h3>

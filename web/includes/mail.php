@@ -34,11 +34,11 @@ function mail_conf_save(array $c): bool
     return $ok;
 }
 
-function mail_log(string $to, bool $ok, string $err): void
+function mail_log(string $to, bool $ok, string $err, string $subject = ''): void
 {
     $log = json_decode((string)setting('mail_log', '[]'), true) ?: [];
-    array_unshift($log, ['t' => date('Y-m-d H:i:s'), 'to' => $to, 'ok' => $ok, 'err' => mb_substr($err, 0, 200)]);
-    set_setting('mail_log', json_encode(array_slice($log, 0, 8)));
+    array_unshift($log, ['t' => date('Y-m-d H:i:s'), 'to' => $to, 'ok' => $ok, 'err' => mb_substr($err, 0, 200), 's' => mb_substr($subject, 0, 80)]);
+    set_setting('mail_log', json_encode(array_slice($log, 0, 40)));
 }
 
 function smtp_expect($fp, array $ok): string
@@ -72,7 +72,7 @@ function mail_encode_header(string $s): string
 function send_mail(string $to, string $subject, string $html, string $text = '', array $extra = []): array
 {
     $r = send_mail_raw($to, $subject, $html, $text, $extra);
-    mail_log($to, $r[0], $r[1]);
+    mail_log($to, $r[0], $r[1], $subject);
     return $r;
 }
 

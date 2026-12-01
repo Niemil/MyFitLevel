@@ -19,7 +19,9 @@ function fito_look(int $uid): array
         }
         set_setting('char_body_ok', '1');
     }
-    $r = row('SELECT species, eye, picks, body FROM char_look WHERE user_id = ?', [$uid]) ?: ['species' => 'wolf', 'eye' => 'ice', 'picks' => 0, 'body' => 'm'];
+    fito_poses_ensure();
+    $r = row('SELECT species, eye, picks, body, pose FROM char_look WHERE user_id = ?', [$uid]) ?: ['species' => 'wolf', 'eye' => 'ice', 'picks' => 0, 'body' => 'm', 'pose' => 'idle'];
+    $r['pose'] = fito_pose_usable($uid, (string)($r['pose'] ?? 'idle')) ? (string)$r['pose'] : 'idle';
     $r['body'] = ($r['body'] ?? 'm') === 'f' ? 'f' : 'm';
     if (!isset(FITO_SPECIES[$r['species']])) { $r['species'] = 'wolf'; }
     if (!isset(FITO_EYES[$r['eye']])) { $r['eye'] = 'ice'; }
@@ -38,7 +40,7 @@ function fito_look(int $uid): array
             unset($gear[$slot]);
         }
     }
-    return ['species' => $r['species'], 'eye' => $r['eye'], 'body' => $r['body'], 'picks' => (int)$r['picks'], 'gear' => $gear];
+    return ['species' => $r['species'], 'eye' => $r['eye'], 'body' => $r['body'], 'pose' => $r['pose'], 'picks' => (int)$r['picks'], 'gear' => $gear];
 }
 
 /** Draws Fito (idle pose) with a member's look. */
@@ -72,6 +74,10 @@ function fito_ramp(int $t): array
 
 function fito_dressup(string $svg, string $pose, bool $face, array $d): string
 {
+    $P = ($pose === 'idle' && !$face) ? fito_pose_def((string)($d['pose'] ?? 'idle')) : null;
+    if ($P) {
+        $svg = fito_pose_apply($svg, $P);
+    }
     // ---- species and eye colour ----
     $sp = $d['species'] ?? 'wolf';
     $eye = $d['eye'] ?? 'ice';
@@ -143,13 +149,18 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
         $w = '<path d="M62 160Q-18 96 -4 30Q30 66 44 58Q40 98 78 128Z" fill="url(#ga' . $t . ')"/><path d="M60 170Q-6 140 -14 96Q24 118 40 112Q40 140 76 150Z" fill="url(#ga' . $t . ')" opacity=".85"/>';
         $behind .= $w . '<g transform="translate(240 0) scale(-1 1)">' . $w . '</g>';
     }
-    // boots
+    // boots (each foot follows its leg)
+    $boots = $bootsOut = '';
+    $bootPair = '';
     if (isset($gear['boots']) && ($sp_ = fa_spec($gear['boots']['key'])) !== null) {
-        $artDefs[$sp_[1]] = 1; $boots = fa_draw('boots', $sp_);
+        $artDefs[$sp_[1]] = 1; $bootPair = fa_draw('boots', $sp_);
     } elseif (isset($gear['boots'])) {
         $a = 'url(#ga' . $gear['boots']['tier'] . ')';
-        $boots = '<path d="M66 262Q94 250 118 262L120 285Q92 292 64 285Z" fill="' . $a . '"/><path d="M174 262Q146 250 122 262L120 285Q148 292 176 285Z" fill="' . $a . '"/>'
-            . '<path d="M64 282Q92 289 120 283M176 282Q148 289 120 283" stroke="#1d2233" stroke-opacity=".6" stroke-width="3" fill="none"/>';
+        $bootPair = fa_pair('<path d="M66 262Q94 250 118 262L120 285Q92 292 64 285Z" fill="' . $a . '"/><path d="M64 282Q92 289 120 283" stroke="#1d2233" stroke-opacity=".6" stroke-width="3" fill="none"/>');
+    }
+    if ($bootPair !== '') {
+        $boots = fito_pose_place_pair($bootPair, $P ? fito_pose_leg_t($P, 'L') : '', $P ? fito_pose_leg_t($P, 'R') : '');
+        if ($P && $P['shift']) { $bootsOut = $boots; $boots = ''; }
     }
     // armor
     $ar = $gear['armor']['tier'] ?? null;
@@ -184,14 +195,16 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
         $charm = '<path d="M96 144Q120 178 144 144" stroke="#d9deea" stroke-opacity=".7" stroke-width="2" fill="none"/><circle cx="120" cy="168" r="7" fill="url(#ga' . $t . ')" stroke="#fff" stroke-opacity=".5"/>';
     }
     // gloves and weapon (right fist at 182,228)
+    $glovePair = '';
     if (isset($gear['gloves']) && ($sp_ = fa_spec($gear['gloves']['key'])) !== null) {
-        $artDefs[$sp_[1]] = 1; $hands .= fa_draw('gloves', $sp_);
+        $artDefs[$sp_[1]] = 1; $glovePair = fa_draw('gloves', $sp_);
     } elseif (isset($gear['gloves'])) {
         $a = 'url(#ga' . $gear['gloves']['tier'] . ')';
-        $hands .= '<circle cx="58" cy="228" r="19" fill="' . $a . '"/><circle cx="182" cy="228" r="19" fill="' . $a . '"/>';
+        $glovePair = fa_pair('<circle cx="58" cy="228" r="19" fill="' . $a . '"/>');
     }
+    $weaponSvg = '';
     if (isset($gear['weapon']) && ($sp_ = fa_spec($gear['weapon']['key'])) !== null) {
-        $artDefs[$sp_[1]] = 1; $hands .= '<g transform="translate(182 226) rotate(14)">' . fa_draw('weapon', $sp_) . '</g>';
+        $artDefs[$sp_[1]] = 1; $weaponSvg = fa_draw('weapon', $sp_);
     } elseif (isset($gear['weapon'])) {
         $t = $gear['weapon']['tier'];
         $k = strtolower($gear['weapon']['name']);
@@ -211,7 +224,26 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
         if ($t === 4) {
             $wp = '<g filter="url(#ftGlow)">' . $wp . '</g>';
         }
-        $hands .= '<g transform="translate(182 226) rotate(14)">' . $wp . '</g>';
+        $weaponSvg = $wp;
+    }
+    // place gloves and weapon on the hands of the pose
+    $handsTop = '';
+    $hL = $P ? $P['L'] : [0, 0, 58, 228, '', false];
+    $hR = $P ? $P['R'] : [0, 0, 182, 228, '', false];
+    if ($glovePair !== '') {
+        [$gl, $gr] = fito_pose_split($glovePair);
+        if ($gr === null) {
+            $hands .= $gl;
+        } else {
+            $one = '<g transform="translate(' . ($hL[2] - 58) . ' ' . ($hL[3] - 228) . ')">' . $gl . '</g>';
+            $two = '<g transform="translate(' . ($hR[2] - 182) . ' ' . ($hR[3] - 228) . ')">' . FITO_POSE_SPLIT . $gl . '</g></g>';
+            if (!empty($hL[5])) { $handsTop .= $one; } else { $hands .= $one; }
+            if (!empty($hR[5])) { $handsTop .= $two; } else { $hands .= $two; }
+        }
+    }
+    if ($weaponSvg !== '') {
+        $w = '<g transform="translate(' . ($hR[2]) . ' ' . ($hR[3] - 2) . ') rotate(' . ($P['wrot'] ?? 14) . ')">' . $weaponSvg . '</g>';
+        if (!empty($hR[5])) { $handsTop .= $w; } else { $hands .= $w; }
     }
     // helmet (drawn in head coordinates)
     if (isset($gear['helmet']) && ($sp_ = fa_spec($gear['helmet']['key'])) !== null) {
@@ -236,6 +268,7 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
     $hands = $shoulders . $hands;
     $svg = preg_replace('/<ellipse class="f-shadow"/', $behind . '<ellipse class="f-shadow"', $svg, 1);
     $svg = preg_replace('/<path d="M70 218L170 218/', $boots . '<path d="M70 218L170 218', $svg, 1);
+    if ($bootsOut !== '') { $svg = str_replace('<!--SH-->', $bootsOut, $svg); }
     $svg = preg_replace('/<g class="f-armL">/', $armor . $charm . '<g class="f-armL">', $svg, 1);
     $svg = preg_replace('/<g class="f-head">/', $hands . '<g class="f-head">', $svg, 1);
     // male / female look: heavier brows and cheek fur, or lashes, a hair tuft and a bow
@@ -249,8 +282,14 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
             . '<path d="M64 118L50 126L66 132ZM176 118L190 126L174 132Z" fill="' . $fl . '" stroke="#10131d" stroke-opacity=".25"/>';
     }
     $svg = preg_replace('/<path d="M92 68L100 88"/', $feat . $helm . $over . '<path d="M92 68L100 88"', $svg, 1);
+    if ($handsTop !== '') {
+        $svg = preg_replace('#</svg>$#', $handsTop . '</svg>', $svg, 1);
+    }
     if (isset($gear['wings']) || isset($gear['aura'])) {
         $svg = preg_replace('/viewBox="0 0 240 300"/', 'viewBox="-40 -10 320 310"', $svg, 1);
+    }
+    if ($P) {
+        $svg = fito_pose_finish($svg, $P);
     }
     return $svg;
 }
@@ -371,4 +410,22 @@ function fito_female_face(string $svg, string $id): string
     $svg = preg_replace('#<path d="M76 98L60 116L88 108Z" fill="\#2f3441" opacity="\.8"/><path d="M164 98L180 116L152 108Z" fill="\#2f3441" opacity="\.8"/>#', '', $svg, 1);
     $svg = preg_replace('#<path d="M\d+ \d+L\d+ \d+L\d+ \d+Z" fill="\#fff"/>#', '', $svg);
     return $svg;
+}
+
+
+/** Splits a left/right pair made by fa_pair into [left, right-as-left]. Returns [whole, null] for anything else. */
+function fito_pose_split(string $pair): array
+{
+    $parts = explode(FITO_POSE_SPLIT, $pair, 2);
+    if (count($parts) < 2 || substr($parts[1], -4) !== '</g>') { return [$pair, null]; }
+    return [$parts[0], substr($parts[1], 0, -4)];
+}
+
+/** Puts a left/right pair back together with a transform on each side. */
+function fito_pose_place_pair(string $pair, string $tl, string $tr): string
+{
+    if ($tl === '' && $tr === '') { return $pair; }
+    [$l, $r] = fito_pose_split($pair);
+    if ($r === null) { return $pair; }
+    return '<g' . ($tl !== '' ? ' transform="' . $tl . '"' : '') . '>' . $l . '</g><g' . ($tr !== '' ? ' transform="' . $tr . '"' : '') . '>' . FITO_POSE_SPLIT . $r . '</g></g>';
 }

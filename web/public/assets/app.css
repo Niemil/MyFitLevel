@@ -1374,3 +1374,10 @@ html.nbm-lock{overflow:hidden}
 @keyframes nbmfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes nbmglow{0%,100%{opacity:.85}50%{opacity:1;transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.nbm-icon,.nbm-icon *{animation:none!important}.nbm-box,.nbm-bg{transition:none}}
+
+.posegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:620px){.posegrid{grid-template-columns:repeat(4,1fr)}}
+.posebtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px 10px;border:1px solid var(--line);border-radius:14px;margin:0}
+.posebtn.on{border-color:var(--accent,#62ccff);box-shadow:0 0 0 1px var(--accent,#62ccff) inset}
+.posebtn .pstage{min-height:100px;display:flex;align-items:flex-end;justify-content:center}
+.posebtn b{font-size:.85rem;text-align:center}

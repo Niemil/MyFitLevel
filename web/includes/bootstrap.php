@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-define('APP_VERSION', '3.92.1');
+define('APP_VERSION', '3.93.0');
 const SCHEMA_VERSION = 16;
 
 if (!defined('APP_ROOT')) {
@@ -84,6 +84,7 @@ require __DIR__ . '/fito_coach.php';
 require __DIR__ . '/staff.php';
 require __DIR__ . '/fito_art.php';
 require __DIR__ . '/fito_species.php';
+require __DIR__ . '/fito_poses.php';
 require __DIR__ . '/fito_gear.php';
 require __DIR__ . '/fito_reference.php';
 require __DIR__ . '/game.php';

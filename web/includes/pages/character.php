@@ -12,6 +12,17 @@ if (is_post()) {
     csrf_check();
     $do = (string)($_POST['do'] ?? '');
     $cur = fito_look($uid);
+    if ($do === 'pose_buy' || $do === 'pose_use') {
+        $pk = (string)($_POST['pose'] ?? '');
+        $err = $do === 'pose_buy' ? fito_pose_buy($uid, $pk) : (fito_pose_usable($uid, $pk) ? '' : 'You do not have this pose yet.');
+        if ($err === '') {
+            q('INSERT INTO char_look (user_id, species, eye, picks, pose, updated_at) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE pose = VALUES(pose), updated_at = VALUES(updated_at)', [$uid, $cur['species'], $cur['eye'], $cur['picks'], $pk, now()]);
+            flash(($do === 'pose_buy' ? 'Pose bought. ' : '') . 'Your character now stands in the ' . strtolower(fito_poses()[$pk]['name']) . ' pose.');
+        } else {
+            flash($err, 'err');
+        }
+        redirect('character#poses');
+    }
     if ($do === 'body' && in_array((string)($_POST['body'] ?? ''), ['m', 'f'], true)) {
         q('INSERT INTO char_look (user_id, species, eye, picks, body, updated_at) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE body = VALUES(body), updated_at = VALUES(updated_at)',
           [$uid, $cur['species'], $cur['eye'], $cur['picks'], (string)$_POST['body'], now()]);
@@ -79,6 +90,26 @@ layout_header('Character', 'me');
         <button class="btn small<?= $look['species'] === $k ? ' ghost' : '' ?>" type="submit" <?= $look['species'] === $k ? 'disabled' : '' ?>><?= $look['species'] === $k ? 'Current' : ($look['picks'] > 0 ? 'Choose (' . FITO_SPECIES_COST . ')' : 'Choose') ?></button></form>
     <?php endforeach; ?>
   </div>
+</div>
+
+<div class="card" id="poses">
+  <h3>Poses</h3>
+  <p class="muted small" style="margin-top:0">Pick how your character stands. Each pose is shown with your own gear. A new pose costs 50 to 100 coins.</p>
+  <?php $coins = (int)game_wallet($uid)['coins']; $cats = []; foreach (fito_poses() as $pk => $pd) { $cats[$pd['cat']][$pk] = $pd; } ?>
+  <?php foreach ($cats as $cat => $list): ?>
+  <h4 style="margin:.9rem 0 .4rem"><?= e($cat) ?></h4>
+  <div class="posegrid">
+    <?php foreach ($list as $pk => $pd): $own = fito_pose_usable($uid, $pk); $on = $look['pose'] === $pk; ?>
+      <form method="post" class="posebtn<?= $on ? ' on' : '' ?>"><?= csrf_field() ?><input type="hidden" name="pose" value="<?= e($pk) ?>">
+        <div class="pstage"><?= fito_dressed(['pose' => $pk] + $look, 96) ?></div>
+        <b><?= e($pd['name']) ?></b>
+        <?php if ($on): ?><button class="btn small ghost" type="button" disabled>Current</button>
+        <?php elseif ($own): ?><button class="btn small" name="do" value="pose_use" type="submit">Use</button>
+        <?php else: ?><button class="btn small" name="do" value="pose_buy" type="submit" <?= $coins < (int)$pd['price'] ? 'disabled' : '' ?>>Buy · <?= (int)$pd['price'] ?> coins</button><?php endif; ?>
+      </form>
+    <?php endforeach; ?>
+  </div>
+  <?php endforeach; ?>
 </div>
 
 <div class="card">

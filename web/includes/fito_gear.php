@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Gear looks follow the item's strength: wood and rags -> leather -> steel -> gold -> mythic ice-blue.
  */
 
-const FITO_SPECIES = ['wolf' => 'Wolf', 'bear' => 'Bear', 'fox' => 'Fox', 'panther' => 'Panther'];
+const FITO_SPECIES = ['wolf' => 'Wolf', 'bear' => 'Bear', 'fox' => 'Fox', 'panther' => 'Panther', 'moose' => 'Moose', 'gorilla' => 'Gorilla', 'eagle' => 'Eagle', 'bison' => 'Bison'];
 const FITO_EYES = ['ice' => 'Ice', 'emerald' => 'Emerald', 'amber' => 'Amber', 'crimson' => 'Crimson', 'violet' => 'Violet', 'gold' => 'Gold'];
 const FITO_SPECIES_COST = 250;   // the first pick is free, later changes cost this many coins
 
@@ -80,7 +80,7 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
     $fur = ['wolf' => ['#a9b1c1', '#727a8c', '#cdd3df', '#9aa2b3', '#f4f6fa', '#c3c9d6'],
             'bear' => ['#a8744a', '#6b4528', '#c79668', '#8a5c38', '#ead2b0', '#c9a67c'],
             'fox' => ['#f4964a', '#c4571a', '#ffb06b', '#d96a22', '#fff4e4', '#ecd6bc'],
-            'panther' => ['#4d5468', '#1e2230', '#6a7288', '#3c4254', '#7a8298', '#4a5166']][$sp] ?? null;
+            'panther' => ['#4d5468', '#1e2230', '#6a7288', '#3c4254', '#7a8298', '#4a5166']][$sp] ?? (FITO_SPECIES_FUR[$sp] ?? null);
     $e = $eyes[$eye] ?? $eyes['ice'];
     $id = $sp . '-' . $eye;
     $defs = '<defs>'
@@ -100,6 +100,23 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
         $svg = preg_replace('#<g class="f-earL">.*?</g>#s', '<g class="f-earL"><circle cx="74" cy="48" r="24" fill="url(#ftFur-' . $id . ')"/><circle cx="74" cy="48" r="12" fill="#3a2414"/></g>', $svg, 1);
         $svg = preg_replace('#<g class="f-earR">.*?</g>#s', '<g class="f-earR"><circle cx="166" cy="48" r="24" fill="url(#ftFur-' . $id . ')"/><circle cx="166" cy="48" r="12" fill="#3a2414"/></g>', $svg, 1);
         $svg = preg_replace('#<g class="f-tail">.*?</g>#s', '<g class="f-tail"><circle cx="186" cy="226" r="17" fill="url(#ftFur-' . $id . ')"/></g>', $svg, 1);
+    }
+    $xp = strpos($svg, '<g class="f-earL">') !== false ? fito_species_parts($sp, $id) : [];   // the side-on bench head only gets the fur colours
+    if ($xp) {
+        $svg = preg_replace('#<g class="f-earL">.*?</g>#s', $xp['earL'], $svg, 1);
+        $svg = preg_replace('#<g class="f-earR">.*?</g>#s', $xp['earR'], $svg, 1);
+        $svg = preg_replace('#<g class="f-tail">.*?</g>#s', $xp['tail'], $svg, 1);
+        if ($xp['behind'] !== '') {
+            $svg = preg_replace('#(<g class="f-head"><g transform="[^"]*">)#', '$1' . $xp['behind'], $svg, 1);
+        }
+        if ($xp['front'] !== '') {
+            $svg = preg_replace('#(<g class="f-eyes">)#', $xp['front'] . '$1', $svg, 1);
+        }
+        // the face extras go after the eyes and brows, before the mouth line is not needed: draw them last in the head
+        $svg = preg_replace('#(<g class="f-eyes">.*?</g>)#s', '$1' . $xp['over'], $svg, 1);
+    }
+    if ($face && ($sp === 'moose' || $sp === 'bison')) {
+        $svg = str_replace('viewBox="40 8 160 168"', $sp === 'moose' ? 'viewBox="2 -2 236 188"' : 'viewBox="14 4 212 180"', $svg);
     }
     if ($face || $pose !== 'idle') {
         return $svg;
@@ -319,4 +336,16 @@ function fito_try_on(array $look, array $keys): array
         }
     }
     return $look;
+}
+
+
+/** A bare animal (no gear) in a move, for the landing page. */
+function fito_move_as(string $species, string $move, int $size = 150, string $class = ''): string
+{
+    $GLOBALS['fito_dress'] = ['species' => isset(FITO_SPECIES[$species]) ? $species : 'wolf', 'eye' => 'ice', 'gear' => []];
+    try {
+        return fito_move($move, $size, $class);
+    } finally {
+        $GLOBALS['fito_dress'] = null;
+    }
 }

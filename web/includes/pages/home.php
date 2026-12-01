@@ -93,7 +93,10 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
     <?php endif; ?>
   </div>
   <div class="h2-demo" id="demo" aria-hidden="true">
-    <div class="mvstage" id="dstage"><?php foreach (['bench', 'squat', 'curl'] as $i => $m) echo fito_move($m, 150, 'mv' . ($i ? '' : ' on')); ?></div>
+    <div class="mvstage" id="dstage"><?php
+      $pickA = static fn(array $l): string => $l[array_rand($l)];
+      $demoAn = ['bench' => $pickA(['wolf', 'bear', 'fox', 'panther']), 'squat' => $pickA(['moose', 'gorilla', 'bison', 'wolf']), 'curl' => $pickA(['eagle', 'bison', 'moose', 'gorilla'])];
+      $i = 0; foreach ($demoAn as $m => $an) { echo fito_move_as($an, $m, 150, 'mv' . ($i++ ? '' : ' on')); } ?></div>
     <div class="dcard">
       <div class="dhead"><span>Push day</span><span class="dpts">+<b id="dpts">0</b> pts</span></div>
       <div class="dex">Bench Press</div>

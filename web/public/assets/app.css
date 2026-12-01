@@ -209,7 +209,7 @@ textarea{resize:vertical}
 .stepper.span2{grid-column:span 2}
 .stepper input{margin:0;border:0;border-radius:0;background:transparent;text-align:center;font-weight:700;font-size:16px;padding:0;min-width:0;font-variant-numeric:tabular-nums}
 .stepper input:focus{outline:0;background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.stp{border:0;background:var(--card2);color:var(--text);font-size:20px;font-weight:700;cursor:pointer;padding:0;touch-action:manipulation;user-select:none;transition:background .12s}
+.stp{-webkit-touch-callout:none;border:0;background:var(--card2);color:var(--text);font-size:20px;font-weight:700;cursor:pointer;padding:0;touch-action:manipulation;user-select:none;transition:background .12s}
 .stp:active{background:var(--accent);color:#fff}
 .tick{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:transparent;color:transparent;font-size:17px;font-weight:800;cursor:pointer;padding:0;transition:all .18s;justify-self:center}
 .tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff;animation:tickpop .3s ease}

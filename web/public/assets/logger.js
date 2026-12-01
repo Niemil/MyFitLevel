@@ -197,13 +197,22 @@
     }
     function btn(sym, dir, label) {
       var b = el('button', { type: 'button', class: 'stp', 'aria-label': label, text: sym });
-      var hold = null, rep = null, fired = false;
-      function stop() { clearTimeout(hold); clearInterval(rep); }
+      var hold = null, rep = null, fired = false, held = 0;
+      function stop() { clearTimeout(hold); clearInterval(rep); hold = null; rep = null; }
       b.addEventListener('pointerdown', function (e) {
-        e.preventDefault(); fired = false;
-        hold = setTimeout(function () { fired = true; rep = setInterval(function () { bump(dir); }, 90); }, 420);
+        e.preventDefault(); fired = false; held = 0;
+        stop();   // never leave an older repeat running (a lost pointerup would make it run forever)
+        hold = setTimeout(function () {
+          fired = true;
+          rep = setInterval(function () { if (++held > 40) { stop(); return; } bump(dir); }, 90);   // hard cap as a safety net
+        }, 420);
       });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
+      ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture', 'touchend', 'touchcancel', 'blur', 'contextmenu'].forEach(function (ev) {
+        b.addEventListener(ev, function (e) { if (ev === 'contextmenu') e.preventDefault(); stop(); });
+      });
+      // some phones drop the pointerup on the button itself: also listen on the whole page
+      ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'scroll'].forEach(function (ev) { document.addEventListener(ev, stop, true); });
+      document.addEventListener('visibilitychange', stop);
       b.addEventListener('click', function (e) { e.preventDefault(); if (!fired) bump(dir); fired = false; buzz(); });
       return b;
     }

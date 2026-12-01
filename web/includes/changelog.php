@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.89.2','2026-12-01 09:55','Fix: weight and reps buttons that kept going',['The plus and minus buttons in the workout logger could get stuck and keep repeating on some phones. They now always stop when you let go, and they have a safety limit.'],'fix'],
     ['3.89.1','2026-12-01 09:40','Pick your companion when you join',['The welcome step now lets you pick your companion animal (first pick is free).','The weight unit is only asked once, when you register. It is no longer repeated in the welcome step.'],'new'],
     ['3.89.0','2026-12-01 09:10','Advent calendar with real doors, and a potion bag',['New advent calendar page: a picture of the wolves training in a decorated gym, with 24 numbered doors. Open today\'s door and see it swing open.','A pop-up shows what you got, with a link to use it.','Potions from advent doors and the shop (Keep) now go to your potion bag. Drink them right before you train.','New setting: get a reminder to drink a potion when you start a workout.'],'new'],
     ['3.88.6', '2026-11-30 23:55', 'Tap the icons by a name', ['New Tap the supporter heart, founder crown, admin or moderator shield, team badge or season trophy to see what it means and how to get it, with arrows to move between a member\'s icons.','New A page listing all admins and moderators.'], 'new'],

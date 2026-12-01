@@ -75,7 +75,7 @@ layout_header('Join free', '', ['index' => true, 'path' => 'register', 'desc' =>
   <?php if ($inv && ($inv['visibility'] ?? 'public') === 'public'): ?>
   <div class="inv-hero"><?= game_hero_svg((int)$inv['id'], 150) ?><span><?= e($invName) ?> <?= level_chip((int)$inv['level']) ?></span></div>
   <?php endif; ?>
-  <p class="inv-sub">A free workout community. Log your training, earn points, level up and team up against the weekly boss.</p>
+  <p class="inv-sub">A free workout community. Log your training, earn points, level up and team up against the weekly boss. Join through this link and you get <?= REF_JOIN_DAYS ?> days of supporter perks and <?= REF_JOIN_COINS ?> coins after you confirm your email.</p>
   <a class="btn inv-cta" href="#join">Join <?= e($invName) ?> now</a>
   <div class="inv-tiles">
     <div style="--i:1"><b>Log in seconds</b><span>Sets, reps and cardio. Points and levels update straight away.</span></div>

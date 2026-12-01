@@ -9,7 +9,7 @@ declare(strict_types=1);
 function supporter_ensure(): void
 {
     static $done = false;
-    if ($done || setting('supporter_ok4') === '1') { $done = true; return; }
+    if ($done || setting('supporter_ok5') === '1') { $done = true; return; }
     $done = true;
     try {
         $has = fn(string $c) => (int)val("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?", [$c]);
@@ -32,7 +32,10 @@ function supporter_ensure(): void
         if (!$has('ref_paid')) {
             q('ALTER TABLE users ADD COLUMN ref_paid TINYINT(1) NOT NULL DEFAULT 0');
         }
-        set_setting('supporter_ok4', '1');
+        if (!$has('ref_inv_due')) {
+            q('ALTER TABLE users ADD COLUMN ref_inv_due DATETIME NULL, ADD COLUMN ref_inv_days SMALLINT NOT NULL DEFAULT 0, ADD KEY idx_ref_inv_due (ref_inv_due)');
+        }
+        set_setting('supporter_ok5', '1');
     } catch (Throwable $e) {
         error_log('supporter_ensure: ' . $e->getMessage());
         $done = false;
@@ -148,6 +151,12 @@ function supporter_pkg_claim(int $uid): string
 const REF_SIGNUP_DAYS = 30;
 const REF_EXTEND_DAYS = 15;
 const REF_MAX_AHEAD_DAYS = 60;
+/* The member who was invited gets a smaller welcome: 7 supporter days and 200 coins, then 7 more days each week they stay
+ * active (2 workouts in the week, or visiting every day or so), at most 30 days in total from this. */
+const REF_JOIN_DAYS = 7;
+const REF_JOIN_COINS = 200;
+const REF_JOIN_EXTEND = 7;
+const REF_JOIN_MAX = 30;
 
 /** Active enough: trained in the last 7 days and at least 3 times in the last 28 days. */
 function referral_member_active(int $uid): bool
@@ -164,6 +173,27 @@ function referral_give(int $referrer, int $days, string $why): bool
     supporter_add($referrer, $days, 'referral');
     try { notify($referrer, null, 'supporter', null, $why); } catch (Throwable $e) {}
     return true;
+}
+
+/** Days (and maybe coins) for the member who was invited, never more than REF_JOIN_MAX days in total. */
+function referral_invited_give(int $uid, int $days, string $why, int $coins = 0): bool
+{
+    $got = (int)val('SELECT ref_inv_days FROM users WHERE id = ?', [$uid]);
+    $days = min($days, REF_JOIN_MAX - $got);
+    if ($days < 1) { return false; }
+    supporter_add($uid, $days, 'referred');
+    q('UPDATE users SET ref_inv_days = ref_inv_days + ? WHERE id = ?', [$days, $uid]);
+    if ($coins > 0) { game_coins_add($uid, $coins, 'referral', 'Joined through an invite'); }
+    try { notify($uid, null, 'supporter', null, $why); } catch (Throwable $e) {}
+    return true;
+}
+
+/** Active this week: two workouts in the last 7 days, or seen on the site in the last two days. */
+function referral_invited_active(int $uid): bool
+{
+    if ((int)val('SELECT COUNT(*) FROM workouts WHERE user_id = ? AND performed_at >= ?', [$uid, date('Y-m-d H:i:s', time() - 7 * 86400)]) >= 2) { return true; }
+    $seen = (string)val('SELECT last_seen FROM users WHERE id = ?', [$uid]);
+    return $seen !== '' && strtotime($seen) >= time() - 2 * 86400;
 }
 
 /** A short one-way fingerprint of the connection, only used to notice sign-ups from the same place. */
@@ -206,9 +236,11 @@ function referral_pay_signup(int $newUid): void
     $referrer = (int)($r['referred_by'] ?? 0);
     $a = (string)($r['reg_ip'] ?? '');
     $b = (string)val('SELECT reg_ip FROM users WHERE id = ?', [$referrer]);
+    q('UPDATE users SET ref_inv_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + REF_JOIN_EXTEND * 86400), $newUid]);
     if ($a !== '' && $a === $b) {
         return;
     }
+    referral_invited_give($newUid, REF_JOIN_DAYS, 'You joined through an invite. You got ' . REF_JOIN_DAYS . ' supporter days and ' . REF_JOIN_COINS . ' coins.', REF_JOIN_COINS);
     referral_give($referrer, REF_SIGNUP_DAYS, 'Someone joined through your link. You got ' . REF_SIGNUP_DAYS . ' supporter days.');
 }
 
@@ -251,6 +283,17 @@ function referral_sweep(): void
             referral_give((int)$r['referred_by'], REF_EXTEND_DAYS, 'A friend you invited is still active. You got ' . REF_EXTEND_DAYS . ' more supporter days.');
         } else {
             q('UPDATE users SET ref_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + 3 * 86400), $id]);   // look again in a few days
+        }
+    }
+    foreach (rows('SELECT id, referred_by, created_at, is_banned, ref_inv_days FROM users WHERE ref_inv_due IS NOT NULL AND ref_inv_due <= ? LIMIT 100', [now()]) as $r) {
+        $id = (int)$r['id'];
+        if ($r['is_banned'] || !$r['referred_by'] || (int)$r['ref_inv_days'] >= REF_JOIN_MAX || strtotime((string)$r['created_at']) < time() - 120 * 86400) {
+            q('UPDATE users SET ref_inv_due = NULL WHERE id = ?', [$id]);
+        } elseif (referral_invited_active($id) && (string)val('SELECT email_verified_at FROM users WHERE id = ?', [$id]) !== '') {
+            referral_invited_give($id, REF_JOIN_EXTEND, 'You are still active. You got ' . REF_JOIN_EXTEND . ' more supporter days.');
+            q('UPDATE users SET ref_inv_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + REF_JOIN_EXTEND * 86400), $id]);
+        } else {
+            q('UPDATE users SET ref_inv_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + 2 * 86400), $id]);
         }
     }
 }

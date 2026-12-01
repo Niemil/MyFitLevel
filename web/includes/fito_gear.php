@@ -101,6 +101,9 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
         $svg = preg_replace('#<g class="f-earR">.*?</g>#s', '<g class="f-earR"><circle cx="166" cy="48" r="24" fill="url(#ftFur-' . $id . ')"/><circle cx="166" cy="48" r="12" fill="#3a2414"/></g>', $svg, 1);
         $svg = preg_replace('#<g class="f-tail">.*?</g>#s', '<g class="f-tail"><circle cx="186" cy="226" r="17" fill="url(#ftFur-' . $id . ')"/></g>', $svg, 1);
     }
+    if (($d['body'] ?? 'm') === 'f') {
+        $svg = fito_female_face($svg, $id);
+    }
     $xp = strpos($svg, '<g class="f-earL">') !== false ? fito_species_parts($sp, $id) : [];   // the side-on bench head only gets the fur colours
     if ($xp) {
         $svg = preg_replace('#<g class="f-earL">.*?</g>#s', $xp['earL'], $svg, 1);
@@ -239,10 +242,8 @@ function fito_dressup(string $svg, string $pose, bool $face, array $d): string
     $fl = 'url(#ftFurL-' . $id . ')';
     $over = '';
     if (($d['body'] ?? 'm') === 'f') {
-        $feat = '<path d="M80 91L69 86M82 88L72 79M160 91L171 86M158 88L168 79" stroke="#10131d" stroke-width="2.6" stroke-linecap="round"/>'
-            . '<path d="M102 76Q118 42 142 62Q130 60 122 76Z" fill="' . $fl . '" stroke="#10131d" stroke-opacity=".25"/>'
-            ;
-        $over = '<path d="M158 62L174 52L172 72ZM158 62L144 54L146 74Z" fill="#ff6b9a" stroke="#b02a5e" stroke-width="1.6"/><circle cx="158" cy="62" r="4" fill="#ffd0e0"/>';
+        $feat = '';
+        $over = '';
     } else {
         $feat = '<path d="M76 88L110 94M164 88L130 94" stroke="#10131d" stroke-width="4.2" stroke-linecap="round" opacity=".75"/>'
             . '<path d="M64 118L50 126L66 132ZM176 118L190 126L174 132Z" fill="' . $fl . '" stroke="#10131d" stroke-opacity=".25"/>';
@@ -348,4 +349,26 @@ function fito_move_as(string $species, string $move, int $size = 150, string $cl
     } finally {
         $GLOBALS['fito_dress'] = null;
     }
+}
+
+
+/** Softer, friendlier face for the female build: rounder eyes with lashes, thin brows, a little blush, no fangs. */
+function fito_female_face(string $svg, string $id): string
+{
+    // thin soft brows instead of the heavy angry ones
+    $svg = preg_replace('#<path d="M\d+ \d+L\d+ \d+" stroke="\#252a38" stroke-width="[\d.]+" stroke-linecap="round"/><path d="M\d+ \d+L\d+ \d+" stroke="\#252a38" stroke-width="[\d.]+" stroke-linecap="round"/>#',
+        '<path d="M76 84Q92 74 110 83" stroke="#252a38" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M164 84Q148 74 130 83" stroke="#252a38" stroke-width="3" stroke-linecap="round" fill="none"/>', $svg, 1);
+    $eye = static function (bool $right) use ($id): string {
+        $t = $right ? 'translate(240 0) scale(-1 1)' : '';
+        return '<g' . ($t !== '' ? ' transform="' . $t . '"' : '') . '>'
+            . '<path d="M80 95Q95 80 111 93Q96 109 80 95Z" fill="url(#ftEye-' . $id . ')" filter="url(#ftGlow)"/>'
+            . '<ellipse cx="96" cy="95" rx="3.6" ry="6" fill="#0a1220"/><circle cx="100" cy="91" r="2.4" fill="#fff"/><circle cx="92" cy="99" r="1.2" fill="#fff" opacity=".8"/>'
+            . '<path d="M78 96Q95 79 113 92" stroke="#10131d" stroke-width="3.4" stroke-linecap="round" fill="none"/>'
+            . '<path d="M80 93L70 87M85 88L77 80M91 84L86 76" stroke="#10131d" stroke-width="2.4" stroke-linecap="round"/></g>';
+    };
+    $svg = preg_replace('#<g class="f-eyes">.*?</g>#s', '<g class="f-eyes">' . $eye(false) . $eye(true) . '</g><ellipse cx="84" cy="120" rx="10" ry="6" fill="#ff7aa5" opacity=".3"/><ellipse cx="156" cy="120" rx="10" ry="6" fill="#ff7aa5" opacity=".3"/>', $svg, 1);
+    // no angry dark brow patches and no fangs
+    $svg = preg_replace('#<path d="M76 98L60 116L88 108Z" fill="\#2f3441" opacity="\.8"/><path d="M164 98L180 116L152 108Z" fill="\#2f3441" opacity="\.8"/>#', '', $svg, 1);
+    $svg = preg_replace('#<path d="M\d+ \d+L\d+ \d+L\d+ \d+Z" fill="\#fff"/>#', '', $svg);
+    return $svg;
 }

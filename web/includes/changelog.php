@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.92.1','2026-12-01 11:50','A friendlier female look',['The female build now has bigger, rounder eyes with lashes, soft thin brows, a little blush and no fangs. The bow and hair tuft are gone. Works on all 8 animals.'],'improve'],
     ['3.92.0','2026-12-01 11:20','Help us grow: invite friends, join the team',['New public page "Help us grow": how invites and supporter perks work, how to join the team, the Android app plan and what is planned.','A short invite note on the start page, and an "I want to join the team" option in the feedback form.'],'new'],
     ['3.91.0','2026-12-01 10:50','Welcome gift for invited members',['Join through an invite link and you get 7 supporter days and 200 coins once your email is confirmed.','Stay active (2 workouts a week, or visit every day or so) and you get 7 more days each week, up to 30 days in total.','A quiet note about the free sister site snakediet.org on the Today page.'],'new'],
     ['3.90.0','2026-12-01 10:30','Four new companions: moose, gorilla, eagle and bison',['Pick between 8 animals: wolf, bear, fox, panther and the new moose, gorilla, eagle and bison.','All gear and outfits fit every animal.','The start page now shows different animals training.'],'new'],

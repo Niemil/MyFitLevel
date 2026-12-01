@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/xml; charset=utf-8');
 header('Cache-Control: public, max-age=3600');
-$urls = [['', 1.0], ['gyms', 0.8], ['levels', 0.6],  ['fitocracy-alternative', 0.9], ['points', 0.7], ['exercises', 0.8], ['register', 0.6], ['privacy', 0.2], ['about', 0.5], ['api-docs', 0.3], ['blog', 0.7]];
+$urls = [['', 1.0], ['gyms', 0.8], ['levels', 0.6],  ['fitocracy-alternative', 0.9], ['points', 0.7], ['exercises', 0.8], ['register', 0.6], ['privacy', 0.2], ['about', 0.5], ['support', 0.6], ['api-docs', 0.3], ['blog', 0.7]];
 blog_ensure();
 $blogMod = [];
 foreach (rows("SELECT slug, updated_at FROM blog_posts WHERE status = 'published' AND published_at <= ? ORDER BY published_at DESC", [now()]) as $x) {

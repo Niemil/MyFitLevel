@@ -50,6 +50,7 @@ $routes = [
     '#^plan$#'                     => 'plan',
     '#^coach$#'                    => 'coach',
     '#^supporter$#'                => 'supporter',
+    '#^support$#'                  => 'support',
     '#^staff$#'                    => 'staff',
     '#^advent$#'                   => 'advent',
     '#^train$#'                    => 'train',

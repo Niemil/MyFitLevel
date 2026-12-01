@@ -121,3 +121,8 @@ if (!empty($landBoss)) {
   </div>
   <?php if ($open): ?><p class="center" style="margin-top:22px"><a class="btn big" href="<?= e(url('register')) ?>">Create a free account</a></p><?php endif; ?>
 </section>
+<section class="sect rv growsect">
+  <h2>Invite a friend, you both get supporter perks</h2>
+  <p class="sub">Share your link: you get <?= REF_SIGNUP_DAYS ?> supporter days and your friend gets <?= REF_JOIN_DAYS ?> days and <?= REF_JOIN_COINS ?> coins. Stay active and invite more to keep it going. We are free and open source, so more members is the best way to help.</p>
+  <p class="center"><a class="btn ghost" href="<?= e(url('support')) ?>">How it works</a></p>
+</section>

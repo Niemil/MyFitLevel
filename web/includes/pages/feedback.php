@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $u = me();
 ql_ensure_tables();
-$kinds = ['bug' => 'Something is broken', 'idea' => 'Idea or suggestion', 'points' => 'Points or levels feel off', 'other' => 'Something else'];
+$kinds = ['bug' => 'Something is broken', 'idea' => 'Idea or suggestion', 'help' => 'I want to join the team', 'points' => 'Points or levels feel off', 'other' => 'Something else'];
 
 if (is_post()) {
     csrf_check();

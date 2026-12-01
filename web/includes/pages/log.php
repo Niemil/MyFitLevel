@@ -199,6 +199,17 @@ $data = [
 
 layout_header('Track workout', 'log');
 ?>
+<?php if (!$editData && !empty($u['potion_remind']) && ($bag = game_potion_bag($uid))): ?>
+<section class="card potionnudge">
+  <b>Take a potion before you start?</b>
+  <p class="muted small" style="margin:.2rem 0 .6rem">The hours run from the moment you drink, so the best time is right now.</p>
+  <?php foreach (array_slice($bag, 0, 3) as $p): ?>
+    <form method="post" action="<?= e(url('shop')) ?>" class="pn-row"><?= csrf_field() ?><input type="hidden" name="do" value="drink"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back" value="log">
+      <span class="gi-ic"><?= e($p['icon']) ?></span><span><b><?= e($p['name']) ?></b> <small class="muted"><?= e(game_potion_text((string)$p['kind'], (int)$p['pct'], (int)$p['hours'])) ?></small></span>
+      <button class="btn small" type="submit">Drink</button></form>
+  <?php endforeach; ?>
+</section>
+<?php endif; ?>
 <div class="logtop">
   <h1 class="pagetitle"><?= $editData ? 'Edit workout' : 'Track a workout' ?></h1>
 <?php if (!$editData && ai_ready()): ?><p class="small" style="margin:0 0 .6rem"><a href="<?= e(url('plan')) ?>">Not sure what to train? Get 3 workout ideas</a></p><?php endif; ?>

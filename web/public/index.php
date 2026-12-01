@@ -51,6 +51,7 @@ $routes = [
     '#^coach$#'                    => 'coach',
     '#^supporter$#'                => 'supporter',
     '#^staff$#'                    => 'staff',
+    '#^advent$#'                   => 'advent',
     '#^train$#'                    => 'train',
     '#^routines/(\d+)$#'           => 'routines',
     '#^gym/new$#'                  => 'gymedit',

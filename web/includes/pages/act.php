@@ -343,6 +343,16 @@ switch ($action) {
         }
         break;
 
+    case 'advent':
+        $info = game_advent_open_ex($uid);
+        $result = $info ? ['ok' => true] + $info : ['ok' => false, 'error' => 'That door is not available (already opened, or it is not December).'];
+        break;
+
+    case 'drink':
+        $m = game_potion_drink($uid, (int)($_POST['id'] ?? 0));
+        $result = $m !== '' ? ['ok' => true, 'message' => $m] : ['ok' => false, 'error' => 'That potion is not in your bag.'];
+        break;
+
     default:
         $result = ['ok' => false, 'error' => 'Unknown action'];
 }

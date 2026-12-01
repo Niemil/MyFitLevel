@@ -90,6 +90,20 @@ if (is_post()) {
     } elseif ($do === 'advent') {
         $m = game_advent_open($uid);
         flash($m !== '' ? $m : 'That door is not available (already opened, or it is not December).', $m !== '' ? 'ok' : 'err');
+    } elseif ($do === 'drink') {
+        $m = game_potion_drink($uid, (int)($_POST['id'] ?? 0));
+        flash($m !== '' ? $m : 'That potion is not in your bag.', $m !== '' ? 'ok' : 'err');
+    } elseif ($do === 'boost' && isset($boosts[$key]) && !empty($_POST['keep'])) {
+        [$bn, $bi, $pct, $hrs, $price, $kind] = $boosts[$key];
+        if ((int)$w['coins'] < $price) {
+            flash('Not enough coins yet.', 'err');
+        } elseif (count(game_potion_bag($uid)) >= 30) {
+            flash('Your potion bag is full. Drink one first.', 'err');
+        } else {
+            game_coins_add($uid, -$price, 'shop', $bn);
+            game_potion_store($uid, $kind === 'coin' ? 'coin' : 'dmg', $pct, $hrs, $bn, $bi, 'shop');
+            flash($bi . ' ' . $bn . ' is in your potion bag.');
+        }
     } elseif ($do === 'boost' && isset($boosts[$key])) {
         [$bn, $bi, $pct, $hrs, $price, $kind] = $boosts[$key];
         if (($kind === 'coin' ? game_coin_boost_active($w) : game_boost_active($w)) >= $pct) {
@@ -108,7 +122,7 @@ if (is_post()) {
         $bt = implode(',', array_filter(array_map(fn($k) => isset($cat[$k]) ? $k : '', explode(',', (string)($_POST['bt'] ?? '')))));
         redirect('wardrobe?s=' . preg_replace('/[^a-z_]/', '', (string)($_POST['bs'] ?? 'armor')) . ($bt !== '' ? '&t=' . $bt : '') . '#items');
     }
-    redirect(in_array($back, ['feed', 'today', 'boss', 'shop'], true) ? $back : 'shop');
+    redirect(in_array($back, ['feed', 'today', 'boss', 'shop', 'log', 'advent'], true) ? $back : 'shop');
 }
 
 $w = game_wallet($uid);
@@ -143,10 +157,25 @@ layout_header('Shop', 'quests');
   <?php foreach ($boosts as $k => [$bn, $bi, $pct, $hrs, $price, $kind]): ?>
     <form method="post" class="gitem"><?= csrf_field() ?><input type="hidden" name="do" value="boost"><input type="hidden" name="item" value="<?= e($k) ?>">
       <span class="gi-ic"><?= e($bi) ?></span><b><?= e($bn) ?></b><small>+<?= $pct ?>% <?= $kind === 'coin' ? 'coins' : 'damage' ?> for <?= $hrs >= 48 ? intdiv($hrs, 24) . ' days' : $hrs . 'h' ?></small>
-      <button class="btn small" type="submit" <?= (int)$w['coins'] < $price ? 'disabled' : '' ?>>🪙 <?= $price ?></button></form>
+      <button class="btn small" type="submit" <?= (int)$w['coins'] < $price ? 'disabled' : '' ?>>🪙 <?= $price ?></button>
+      <button class="btn small ghost" type="submit" name="keep" value="1" title="Buy it and keep it in your potion bag" <?= (int)$w['coins'] < $price ? 'disabled' : '' ?>>Keep</button></form>
   <?php endforeach; ?>
   </div>
 </div>
+
+<?php $bag = game_potion_bag($uid); if ($bag): ?>
+<div class="card" id="bag">
+  <h3>Your potion bag</h3>
+  <p class="muted small" style="margin-top:0">Saved potions do nothing until you drink them. Drink one right before you train, so its hours count. <a href="<?= e(url('settings#potions')) ?>">Get a reminder when you start a workout</a>.</p>
+  <div class="gshop">
+  <?php foreach ($bag as $p): ?>
+    <form method="post" class="gitem"><?= csrf_field() ?><input type="hidden" name="do" value="drink"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+      <span class="gi-ic"><?= e($p['icon']) ?></span><b><?= e($p['name']) ?></b><small><?= e(game_potion_text((string)$p['kind'], (int)$p['pct'], (int)$p['hours'])) ?></small>
+      <button class="btn small" type="submit">Drink</button></form>
+  <?php endforeach; ?>
+  </div>
+</div>
+<?php endif; ?>
 
 <?php game_advent_card($uid, 'shop'); ?>
 <?php

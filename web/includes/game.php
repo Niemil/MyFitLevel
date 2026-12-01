@@ -771,43 +771,71 @@ function game_advent_opened(int $uid, int $year): array
     return array_map('intval', array_column(rows('SELECT day FROM advent_opens WHERE user_id = ? AND yr = ?', [$uid, $year]), 'day'));
 }
 
-/** Opens today's door. Returns a message, or '' when nothing could be opened. */
-function game_advent_open(int $uid): string
+/** What a door holds, for the popup: day, icon, name, text, note, kind (potion|coins|item) and where to go next. */
+function game_advent_info(int $day): array
+{
+    $items = game_advent_items();
+    if (isset($items[$day])) {
+        $cat = game_items();
+        $i = $cat[$items[$day]];
+        $fx = ($i[3] ? '+' . $i[3] . '% damage' : '') . ($i[3] && $i[4] ? ', ' : '') . ($i[4] ? '+' . $i[4] . '% coins' : '');
+        return ['day' => $day, 'kind' => 'item', 'icon' => $i[1], 'name' => $i[0], 'text' => $fx !== '' ? $fx . ', yours to keep' : 'Yours to keep',
+                'note' => 'A permanent treasure. Put it on in your wardrobe.', 'link' => url('wardrobe'), 'linkl' => 'Open wardrobe'];
+    }
+    [$ic, $label, $kind, $pct, $hrs] = game_advent_rewards()[$day];
+    if ($kind === 'coins') {
+        $n = (int)round($pct * ((float)game_cfg('coin_mult') ?: 1.0));
+        return ['day' => $day, 'kind' => 'coins', 'icon' => $ic, 'name' => $n . ' coins', 'text' => 'Added to your coins', 'note' => 'Spend them in the shop.', 'link' => url('shop'), 'linkl' => 'Go to the shop'];
+    }
+    return ['day' => $day, 'kind' => 'potion', 'icon' => $ic, 'name' => $label, 'text' => game_potion_text($kind === 'coin' ? 'coin' : 'dmg', $pct, $hrs),
+            'note' => 'It is in your potion bag. Drink it right before you train, so every hour counts.', 'link' => url('shop#bag'), 'linkl' => 'Open potion bag'];
+}
+
+/** Opens today's door and says what was in it. Null when nothing could be opened. */
+function game_advent_open_ex(int $uid): ?array
 {
     game_ensure();
+    game_potions_ensure();
     $st = game_advent_state();
     if (!$st['on']) {
-        return '';
+        return null;
     }
     $day = $st['day'];
     $ins = q('INSERT IGNORE INTO advent_opens (user_id, yr, day, opened_at) VALUES (?,?,?,?)', [$uid, $st['year'], $day, now()]);
     if (!$ins->rowCount()) {
-        return '';
+        return null;
     }
+    $info = game_advent_info($day);
     $items = game_advent_items();
     if (isset($items[$day])) {
-        $cat = game_items();
-        $code = $items[$day];
-        game_give_item($uid, $code, 'advent');
+        game_give_item($uid, $items[$day], 'advent');
         $dn = row('SELECT username, display_name FROM users WHERE id = ?', [$uid]);
-        game_announce('advent', $cat[$code][1], ($dn ? display_name($dn) : 'Someone') . ' opened door ' . $day . ' and got the ' . $cat[$code][0] . '!', $uid);
-        return '🎄 Door ' . $day . ': ' . $cat[$code][1] . ' ' . $cat[$code][0] . ' (' . ($cat[$code][3] ? '+' . $cat[$code][3] . '% damage' : '') . ($cat[$code][3] && $cat[$code][4] ? ', ' : '') . ($cat[$code][4] ? '+' . $cat[$code][4] . '% coins' : '') . ', permanent). Merry Christmas!';
+        game_announce('advent', $info['icon'], ($dn ? display_name($dn) : 'Someone') . ' opened door ' . $day . ' and got the ' . $info['name'] . '!', $uid);
+    } else {
+        [$ic, $label, $kind, $pct, $hrs] = game_advent_rewards()[$day];
+        if ($kind === 'coins') {
+            game_coins_add($uid, (int)round($pct * ((float)game_cfg('coin_mult') ?: 1.0)), 'advent', 'Advent door ' . $day);
+        } else {
+            game_potion_store($uid, $kind === 'coin' ? 'coin' : 'dmg', $pct, $hrs, $label, $ic, 'advent');
+        }
     }
-    [$ic, $label, $kind, $pct, $hrs] = game_advent_rewards()[$day];
-    if ($kind === 'coins') {
-        game_coins_add($uid, (int)round($pct * ((float)game_cfg('coin_mult') ?: 1.0)), 'advent', 'Advent door ' . $day);
-        return '🎄 Door ' . $day . ': ' . $ic . ' ' . $label . '!';
-    }
-    $col = $kind === 'coin' ? 'coin_boost' : 'boost';
-    $w = game_wallet($uid);
-    $curUntil = strtotime((string)($w[$col . '_until'] ?? '')) ?: 0;
-    $curPct = $curUntil > time() ? (int)$w[$col . '_pct'] : 0;
-    $until = max(time(), $curUntil) + $hrs * 3600;
-    q("UPDATE game_wallet SET {$col}_pct = ?, {$col}_until = ? WHERE user_id = ?", [max($curPct, $pct), date('Y-m-d H:i:s', $until), $uid]);
-    return '🎄 Door ' . $day . ': ' . $ic . ' ' . $label . ' (+' . max($curPct, $pct) . '% ' . ($kind === 'coin' ? 'coins' : 'damage') . ', ' . ($hrs >= 48 ? intdiv($hrs, 24) . ' days' : $hrs . ' hours') . ')';
+    return $info;
 }
 
-/** The full calendar. $back is the page the open button returns to. */
+/** Plain-text version for the old form post. */
+function game_advent_open(int $uid): string
+{
+    $i = game_advent_open_ex($uid);
+    return $i ? '🎄 Door ' . $i['day'] . ': ' . $i['icon'] . ' ' . $i['name'] . ' (' . $i['text'] . '). ' . ($i['kind'] === 'potion' ? 'Drink it from your potion bag before you train.' : '') : '';
+}
+
+/** Shuffled door positions, like a real calendar: position 0..23 (left to right, top to bottom) => day. */
+function game_advent_layout(): array
+{
+    return [7, 19, 3, 14, 22, 1, 11, 17, 9, 24, 5, 15, 12, 4, 20, 8, 18, 2, 23, 10, 16, 6, 21, 13];
+}
+
+/** A small card that points to the calendar. */
 function game_advent_card(int $uid, string $back = 'shop'): void
 {
     $st = game_advent_state();
@@ -815,32 +843,10 @@ function game_advent_card(int $uid, string $back = 'shop'): void
         return;
     }
     $opened = game_advent_opened($uid, $st['year']);
-    $rw = game_advent_rewards();
-    $it = game_advent_items();
-    $cat = game_items();
-    echo '<div class="card advent"><h3>🎄 Advent calendar ' . (int)$st['year'] . '</h3>';
-    echo '<p class="muted small" style="margin-top:0">Everyone gets the same gift. Open each door <b>on its own day</b>, a missed door stays closed. The last five doors hold permanent treasures.</p><div class="adv-grid">';
-    for ($d = 1; $d <= 24; $d++) {
-        $isOpen = in_array($d, $opened, true);
-        $today = $st['on'] && $d === $st['day'];
-        $past = $st['over'] || $d < $st['day'];
-        $ic = isset($it[$d]) ? $cat[$it[$d]][1] : $rw[$d][0];
-        $cls = 'adv-d' . ($d >= 20 ? ' rare' : '') . ($isOpen ? ' got' : ($today ? ' today' : ($past ? ' missed' : ' locked')));
-        if ($today && !$isOpen) {
-            echo '<form method="post" action="' . e(url('shop')) . '" class="' . $cls . '">' . csrf_field() . '<input type="hidden" name="do" value="advent"><input type="hidden" name="back" value="' . e($back) . '"><button type="submit" title="Open door ' . $d . '"><b>' . $d . '</b><span>🎁</span></button></form>';
-        } else {
-            $label = $isOpen ? ($it[$d] ?? false ? $cat[$it[$d]][0] : $rw[$d][1]) : ($past ? 'Missed' : 'Opens Dec ' . $d);
-            echo '<div class="' . $cls . '" title="' . e($label) . '"><b>' . $d . '</b><span>' . ($isOpen ? $ic : ($past ? '✖' : '🔒')) . '</span></div>';
-        }
-    }
-    echo '</div>';
-    if ($st['on']) {
-        $tmr = $st['day'] + 1;
-        if ($tmr <= 24) {
-            echo '<p class="muted small" style="margin-bottom:0">Tomorrow: door ' . $tmr . ($tmr >= 20 ? ' — a permanent item! 🌟' : '') . '</p>';
-        }
-    }
-    echo '</div>';
+    $ready = $st['on'] && !in_array($st['day'], $opened, true);
+    echo '<a class="card advtease" href="' . e(url('advent' . ($ready ? '?open=1' : ''))) . '"><span class="at-img" aria-hidden="true"></span>'
+       . '<span class="at-txt"><b>Advent calendar ' . (int)$st['year'] . '</b><small>' . ($ready ? 'Door ' . (int)$st['day'] . ' is ready to open' : ($st['on'] ? count($opened) . ' of 24 doors opened' : 'See what you collected')) . '</small></span>'
+       . '<span class="btn small">' . ($ready ? 'Open' : 'View') . '</span></a>';
 }
 
 /** Big, hard-to-miss card at the top of the feed: today's chest and today's advent door. Slim when everything is opened. */
@@ -852,7 +858,7 @@ function game_today_card(array $u): void
     $adv = game_advent_state();
     $advOpen = $adv['on'] && !in_array($adv['day'], game_advent_opened($uid, $adv['year']), true);
     if (!$ch['can'] && !$advOpen) {
-        echo '<div class="todaybar"><span>🎁 Chest opened · ' . (int)$ch['streak'] . '-day streak</span>' . ($adv['on'] ? '<a href="' . e(url('shop')) . '">🎄 Advent calendar</a>' : '') . '</div>';
+        echo '<div class="todaybar"><span>🎁 Chest opened · ' . (int)$ch['streak'] . '-day streak</span>' . ($adv['on'] ? '<a href="' . e(url('advent')) . '">🎄 Advent calendar</a>' : '') . '</div>';
         return;
     }
     echo '<section class="card todaycard">';
@@ -863,11 +869,68 @@ function game_today_card(array $u): void
     }
     if ($advOpen) {
         $isRare = $adv['day'] >= 20;
-        echo '<form method="post" action="' . e(url('shop')) . '" class="tc-row adv">' . csrf_field() . '<input type="hidden" name="do" value="advent"><input type="hidden" name="back" value="today">'
-           . '<span class="tc-ic">🎄</span><div class="tc-txt"><b>Advent door ' . (int)$adv['day'] . ' is open today</b><small>' . ($isRare ? 'A permanent treasure! Only today.' : 'Same gift for everyone. Only today.') . '</small></div>'
-           . '<button class="btn" type="submit">Open</button></form>';
+        echo '<div class="tc-row adv"><span class="tc-ic">🎄</span><div class="tc-txt"><b>Advent door ' . (int)$adv['day'] . ' is open today</b><small>' . ($isRare ? 'A permanent treasure! Only today.' : 'Same gift for everyone. Only today.') . '</small></div>'
+           . '<a class="btn" href="' . e(url('advent?open=1')) . '">Open</a></div>';
     }
     echo '</section>';
+}
+
+/* ================= Potion bag ================= */
+
+function game_potions_ensure(): void
+{
+    static $done = false;
+    if ($done || setting('game_potions_ok1') === '1') {
+        $done = true;
+        return;
+    }
+    $done = true;
+    game_ensure();
+    q("CREATE TABLE IF NOT EXISTS game_potions (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, kind VARCHAR(5) NOT NULL, pct SMALLINT NOT NULL,
+        hours SMALLINT NOT NULL, name VARCHAR(40) NOT NULL, icon VARCHAR(16) NOT NULL, source VARCHAR(12) NOT NULL DEFAULT 'shop', got_at DATETIME NOT NULL,
+        KEY idx_gp (user_id), CONSTRAINT fk_gpot_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    set_setting('game_potions_ok1', '1');
+}
+
+function game_potion_text(string $kind, int $pct, int $hours): string
+{
+    return '+' . $pct . '% ' . ($kind === 'coin' ? 'coins' : 'damage') . ' for ' . ($hours >= 48 ? intdiv($hours, 24) . ' days' : $hours . ' hours');
+}
+
+function game_potion_store(int $uid, string $kind, int $pct, int $hours, string $name, string $icon, string $source): void
+{
+    game_potions_ensure();
+    q('INSERT INTO game_potions (user_id, kind, pct, hours, name, icon, source, got_at) VALUES (?,?,?,?,?,?,?,?)', [$uid, $kind, $pct, $hours, mb_substr($name, 0, 40), mb_substr($icon, 0, 16), $source, now()]);
+}
+
+function game_potion_bag(int $uid): array
+{
+    game_potions_ensure();
+    return rows('SELECT id, kind, pct, hours, name, icon, source FROM game_potions WHERE user_id = ? ORDER BY id ASC LIMIT 40', [$uid]);
+}
+
+/** Starts a potion's effect. A stronger running potion keeps its strength and the time is added on top. */
+function game_potion_apply(int $uid, string $kind, int $pct, int $hours): void
+{
+    $col = $kind === 'coin' ? 'coin_boost' : 'boost';
+    $w = game_wallet($uid);
+    $curUntil = strtotime((string)($w[$col . '_until'] ?? '')) ?: 0;
+    $curPct = $curUntil > time() ? (int)$w[$col . '_pct'] : 0;
+    $until = max(time(), $curUntil) + $hours * 3600;
+    q("UPDATE game_wallet SET {$col}_pct = ?, {$col}_until = ? WHERE user_id = ?", [max($curPct, $pct), date('Y-m-d H:i:s', $until), $uid]);
+}
+
+/** Drinks one potion from the bag. Returns the message, or '' when it was not there. */
+function game_potion_drink(int $uid, int $id): string
+{
+    game_potions_ensure();
+    $p = row('SELECT id, kind, pct, hours, name, icon FROM game_potions WHERE id = ? AND user_id = ?', [$id, $uid]);
+    if (!$p || !q('DELETE FROM game_potions WHERE id = ? AND user_id = ?', [$id, $uid])->rowCount()) {
+        return '';
+    }
+    game_potion_apply($uid, (string)$p['kind'], (int)$p['pct'], (int)$p['hours']);
+    return $p['icon'] . ' ' . $p['name'] . ' is working: ' . game_potion_text((string)$p['kind'], (int)$p['pct'], (int)$p['hours']) . '.';
 }
 
 /* ================= Wallet ================= */

@@ -101,7 +101,7 @@ layout_header('Character', 'me');
   <div class="posegrid">
     <?php foreach ($list as $pk => $pd): $own = fito_pose_usable($uid, $pk); $on = $look['pose'] === $pk; ?>
       <form method="post" class="posebtn<?= $on ? ' on' : '' ?>"><?= csrf_field() ?><input type="hidden" name="pose" value="<?= e($pk) ?>">
-        <div class="pstage"><?= fito_dressed(['pose' => $pk] + $look, 96) ?></div>
+        <div class="pstage"><?= $pk === 'idle' ? preg_replace('/ width="\d+"( height="\d+") viewBox="0 0 240 300"/', ' width="81"$1 viewBox="-30 -56 300 356"', fito_dressed(['pose' => $pk] + $look, 96), 1) : fito_dressed(['pose' => $pk] + $look, 96) ?></div>
         <b><?= e($pd['name']) ?></b>
         <?php if ($on): ?><button class="btn small ghost" type="button" disabled>Current</button>
         <?php elseif ($own): ?><button class="btn small" name="do" value="pose_use" type="submit">Use</button>

@@ -33,8 +33,8 @@ function fito_poses(): array
         'dab'     => ['name' => 'Dab', 'price' => 100, 'cat' => 'Funny', 'face' => 'idle', 'head' => -22, 'L' => [96, 130, 104, 88, 'fist', true], 'R' => [212, 122, 236, 78, 'open', false]],
         'love'    => ['name' => 'Heart hands', 'price' => 100, 'cat' => 'Happy', 'face' => 'cheer', 'head' => 4, 'L' => [58, 210, 112, 184, 'open', false], 'R' => [182, 210, 128, 184, 'open', false], 'prop' => 'heart'],
         'sit'     => ['name' => 'Sitting', 'price' => 100, 'cat' => 'Chill', 'face' => 'idle', 'shift' => 18, 'legs' => [5, -5], 'L' => [34, 212, 70, 246, 'fist', false], 'R' => [206, 212, 170, 246, 'fist', false], 'prop' => 'bench'],
-        'beach'   => ['name' => 'Beach', 'price' => 100, 'cat' => 'Chill', 'face' => 'idle', 'lie' => true, 'L' => [18, 122, 76, 84, 'fist', false], 'R' => [196, 204, 150, 196, 'fist', false], 'prop' => 'shades'],
-        'nap'     => ['name' => 'Nap', 'price' => 100, 'cat' => 'Chill', 'face' => 'idle', 'lie' => true, 'L' => [30, 196, 64, 236, 'fist', false], 'R' => [210, 196, 176, 236, 'fist', false], 'prop' => 'sleep'],
+        'cool'    => ['name' => 'Too cool', 'price' => 100, 'cat' => 'Chill', 'face' => 'idle', 'head' => -4, 'tilt' => 3, 'legs' => [6, -3], 'L' => [20, 150, 52, 112, 'open', false], 'R' => [190, 206, 178, 248, 'open', false], 'prop' => 'shades'],
+        'nap'     => ['name' => 'Nap', 'price' => 100, 'cat' => 'Chill', 'face' => 'idle', 'head' => 9, 'tilt' => -3, 'L' => [64, 212, 112, 196, 'fist', true], 'R' => [176, 212, 128, 196, 'fist', true], 'prop' => 'sleep'],
     ];
 }
 
@@ -168,9 +168,15 @@ function fito_pose_finish(string $svg, array $P): string
         $svg = preg_replace('#(<svg[^>]*>)(.*)</svg>$#s', '$1' . $towel . '<g transform="translate(-6 -2) rotate(-90 120 150)">$2</g>' . $extra . '</svg>', $svg, 1);
         $hh = preg_match('#<svg[^>]* height="(\d+)"#', $svg, $m) ? (int)round((int)$m[1] * 0.8) : 180;
         $svg = preg_replace('#width="\d+" height="\d+" viewBox="[^"]*"#', 'width="' . (int)round($hh * 1.36) . '" height="' . $hh . '" viewBox="-40 28 340 250"', $svg, 1);
-    } elseif ($P['tilt']) {
-        $svg = preg_replace('#(<svg[^>]*>)(.*)</svg>$#s', '$1<g transform="rotate(' . (float)$P['tilt'] . ' 120 285)">$2</g></svg>', $svg, 1);
+    } elseif ($P['tilt'] || $prop === 'sleep') {
+        $zz = $prop === 'sleep' ? '<text x="178" y="44" font-family="Georgia,serif" font-weight="bold" font-size="30" fill="#bfe4ff">Z</text><text x="204" y="22" font-family="Georgia,serif" font-weight="bold" font-size="22" fill="#bfe4ff">z</text>' : '';
+        $svg = preg_replace('#(<svg[^>]*>)(.*)</svg>$#s', '$1<g transform="rotate(' . (float)$P['tilt'] . ' 120 285)">$2</g>' . $zz . '</svg>', $svg, 1);
     }
+    // room for raised hands, weapons and wide arms
+    $svg = preg_replace_callback('#<svg([^>]*?) width="(\d+)" height="(\d+)" viewBox="0 0 240 300"#', function ($m) {
+        $h = (int)$m[3];
+        return '<svg' . $m[1] . ' width="' . (int)round($h * 300 / 356) . '" height="' . $h . '" viewBox="-30 -56 300 356"';
+    }, $svg, 1);
     return $svg;
 }
 

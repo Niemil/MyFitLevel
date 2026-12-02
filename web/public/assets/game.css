@@ -216,3 +216,7 @@ a.eqslot{text-decoration:none;color:inherit}
 .eqi-head{display:flex;gap:12px;align-items:center}
 .eqi-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .posestrip{display:flex;gap:6px;justify-content:space-between;margin:8px 0 12px}.posestrip span{flex:1;display:block}.posestrip svg{width:100%;height:auto}
+.daypop{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
+.daypop[hidden]{display:none}
+.daypop>div{max-width:360px;width:100%;background:var(--card,#17212f);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0009;display:grid;gap:12px}
+.daypop h3{margin:0}

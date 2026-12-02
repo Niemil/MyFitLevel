@@ -873,6 +873,17 @@ function game_today_card(array $u): void
            . '<a class="btn" href="' . e(url('advent?open=1')) . '">Open</a></div>';
     }
     echo '</section>';
+    // Popup the first time the page opens (JS shows it once per browser session)
+    echo '<div class="daypop" id="daypop" hidden><div role="dialog" aria-label="Daily rewards"><h3>Your daily rewards are ready</h3>';
+    if ($ch['can']) {
+        echo '<form method="post" action="' . e(url('shop')) . '" class="tc-row">' . csrf_field() . '<input type="hidden" name="do" value="chest"><input type="hidden" name="back" value="today">'
+           . '<span class="tc-ic">🎁</span><div class="tc-txt"><b>Daily chest</b><small>Day ' . (int)$ch['next_day'] . ' of 7 · +' . (int)$ch['reward'] . ' coins</small></div><button class="btn" type="submit">Open</button></form>';
+    }
+    if ($advOpen) {
+        echo '<div class="tc-row"><span class="tc-ic">🎄</span><div class="tc-txt"><b>Advent door ' . (int)$adv['day'] . '</b><small>Only open today</small></div><a class="btn" href="' . e(url('advent?open=1')) . '">Open</a></div>';
+    }
+    echo '<p class="center" style="margin:12px 0 0"><button type="button" class="btn ghost" data-daypop-close>Later</button></p></div></div>';
+    echo '<script src="' . e(asset('todaypop.js')) . '" defer></script>';
 }
 
 /* ================= Potion bag ================= */

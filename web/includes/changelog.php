@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.98.5','2026-12-02','Bottom bar is one connected shape',['The bottom bar rises into a small collar around a lower, square Track button, so there is no gap.','The whole bar casts a soft shadow onto the page in light mode and a glow in dark mode.'],'improve'],
     ['3.98.4','2026-12-02','Bottom bar fused with Track',['The bottom bar has a straight top edge and the Track button rises out of it, casting a shadow on the page.'],'improve'],
     ['3.98.3','2026-12-02','Docked bottom bar',['The bottom bar is now a solid bar at the very bottom of the screen, with no gaps around it.','Track is a raised square button again.'],'improve'],
     ['3.98.2','2026-12-02','Bottom bar with a notch, narrow-phone header',['The bottom bar now wraps around the raised Track button with a snug cutout, with a soft shadow in light mode and a neon glow in dark mode.','Join free is fully visible in the top bar on iPhone-sized screens.'],'improve'],

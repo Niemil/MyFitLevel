@@ -1494,3 +1494,10 @@ html.nbm-lock{overflow:hidden}
 .introsteps{list-style:none;counter-reset:st;margin:0 0 .9rem;padding:0;display:grid;gap:.6rem}
 .introsteps li{counter-increment:st;display:flex;gap:.7rem;align-items:flex-start;line-height:1.4}
 .introsteps li::before{content:counter(st);flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.85rem}
+
+/* Desktop: a wide menu panel with five tiles per row. */
+@media (min-width:701px){
+  .menu-pop{width:min(800px,calc(100vw - 40px));max-height:calc(100dvh - 76px);padding:16px;gap:12px}
+  .menu-pop .mgrid{grid-template-columns:repeat(5,1fr);gap:10px}
+  .menu-pop .mgrid a{padding:18px 6px;font-size:.88rem}
+}

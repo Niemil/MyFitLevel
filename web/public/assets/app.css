@@ -1501,3 +1501,17 @@ html.nbm-lock{overflow:hidden}
   .menu-pop .mgrid{grid-template-columns:repeat(5,1fr);gap:10px}
   .menu-pop .mgrid a{padding:18px 6px;font-size:.88rem}
 }
+
+/* Desktop menu: centered panel under the header, always fits the screen. */
+@media (min-width:701px){
+  body.menuopen .top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .menu-pop{position:fixed;left:50%;right:auto;top:calc(var(--hb,60px) + 8px);transform:translateX(-50%);width:min(1040px,calc(100vw - 40px));max-height:calc(100dvh - var(--hb,60px) - 24px);animation:none}
+  .menu-pop .mgrid{grid-template-columns:repeat(6,1fr)}
+  .menu-pop .mgrid a{padding:14px 6px}
+}
+@media (min-width:701px){
+  .menu-pop{gap:8px;padding:12px 16px}
+  .menu-pop .mgrid{gap:8px}
+  .menu-pop .mgrid a{padding:9px 6px;gap:4px}
+  .menu-pop .mhead{padding:8px 10px}
+}

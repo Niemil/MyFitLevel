@@ -32,6 +32,7 @@ function bw_log(int $uid, float $kg): void
 function today_widgets(): array
 {
     return [
+        'recent'       => ['Recent workouts', 'Your last workouts as thin rows. Tap one to see what you did.', true, 'Training', fn(array $u) => today_recent_card($u)],
         'routine_next' => ['Next routine', 'Which of your routines is next in the rotation.', true, 'Training', fn(array $u) => routine_next_card($u)],
         'train'        => ['Train today', 'What to train today, based on your own rhythm.', true, 'Training', fn(array $u) => train_card($u)],
         'coach'        => ['Aim for next time', 'The coach: what to try on your lifts.', true, 'Training', fn(array $u) => coach_card($u)],
@@ -90,6 +91,60 @@ function today_render(array $u): void
     foreach (today_keys($u) as $k) {
         try { ($defs[$k][4])($u); } catch (Throwable $e) { error_log('today widget ' . $k . ': ' . $e->getMessage()); }
     }
+}
+
+
+/** "5 h ago", "3 days ago", or the date when it was more than a week ago. */
+function when_short(string $dt): string
+{
+    $t = strtotime($dt);
+    if (!$t) { return $dt; }
+    $d = time() - $t;
+    if ($d < 3600) { return max(1, intdiv($d, 60)) . ' min ago'; }
+    if ($d < 86400) { return intdiv($d, 3600) . ' h ago'; }
+    if ($d < 86400 * 2) { return 'yesterday'; }
+    if ($d < 86400 * 7) { return intdiv($d, 86400) . ' days ago'; }
+    return date('j M', $t) . (date('Y', $t) !== date('Y') ? date(' Y', $t) : '');
+}
+
+/** Thin expandable rows with the last few workouts. */
+function today_recent_card(array $u): void
+{
+    $uid = (int)$u['id'];
+    $lb = ($u['unit'] ?? 'kg') === 'lb'; $k = $lb ? LB_PER_KG : 1.0; $un = $lb ? 'lb' : 'kg'; $du = $lb ? 'mi' : 'km';
+    $ws = rows('SELECT id, title, performed_at, volume_kg, set_count, duration_sec FROM workouts WHERE user_id = ? ORDER BY performed_at DESC, id DESC LIMIT 5', [$uid]);
+    if (!$ws) { return; }
+    $ids = array_map(fn($w) => (int)$w['id'], $ws);
+    $in = implode(',', $ids);
+    $area = [];
+    foreach (muscle_areas() as $a => $regs) { foreach ($regs as $m) { $area[$m] = $a; } }
+    $ex = [];
+    foreach (rows("SELECT s.workout_id wid, e.name, e.kind, e.subs, COUNT(*) sets, MAX(s.weight_kg) mx, MAX(s.reps) mr, SUM(s.reps) tr, COALESCE(SUM(s.distance_m),0) dist, COALESCE(SUM(s.duration_sec),0) dur,
+        (SELECT x.reps FROM workout_sets x WHERE x.workout_id = s.workout_id AND x.exercise_id = s.exercise_id AND x.is_warmup = 0 ORDER BY x.weight_kg DESC, x.reps DESC LIMIT 1) topreps
+        FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.workout_id IN ($in) AND s.is_warmup = 0 GROUP BY s.workout_id, e.id, e.name, e.kind, e.subs ORDER BY MIN(s.id)") as $r) {
+        $ex[(int)$r['wid']][] = $r;
+    }
+    echo '<section class="card recentw"><b>Recent workouts</b>';
+    foreach ($ws as $w) {
+        $list = $ex[(int)$w['id']] ?? [];
+        $cnt = [];
+        foreach ($list as $r) { $a = $area[explode(',', (string)$r['subs'])[0]] ?? null; if ($a && !in_array($r['kind'], ['cardio', 'duration'], true)) { $cnt[$a] = ($cnt[$a] ?? 0) + (int)$r['sets']; } }
+        arsort($cnt);
+        $what = trim((string)$w['title']) !== '' ? (string)$w['title'] : ($cnt ? implode(', ', array_slice(array_keys($cnt), 0, 2)) : ($list && in_array($list[0]['kind'], ['cardio', 'duration'], true) ? $list[0]['name'] : 'Workout'));
+        echo '<details class="rw"><summary><span class="rw-t">' . e($what) . '</span><span class="rw-d muted">' . e(when_short((string)$w['performed_at'])) . '</span></summary><div class="rw-b">';
+        foreach ($list as $r) {
+            if ((float)$r['mx'] > 0) { $line = (int)$r['sets'] . ' sets, top ' . fmt_num((float)$r['mx'] * $k, 1) . ' ' . $un . ' × ' . (int)$r['topreps']; }
+            elseif ((float)$r['dist'] > 0) { $line = fmt_num((float)$r['dist'] / 1000 * ($lb ? 0.621371 : 1), 1) . ' ' . $du . ((float)$r['dur'] > 0 ? ' in ' . fmt_duration((int)$r['dur']) : ''); }
+            elseif ((float)$r['dur'] > 0 && !(int)$r['tr']) { $line = fmt_duration((int)$r['dur']); }
+            else { $line = (int)$r['sets'] . ' sets, ' . (int)$r['tr'] . ' reps'; }
+            echo '<div class="rw-x"><span>' . e($r['name']) . '</span><small class="muted">' . e($line) . '</small></div>';
+        }
+        $meta = [date('D j M, H:i', strtotime((string)$w['performed_at']))];
+        if ((int)$w['duration_sec'] > 0) { $meta[] = fmt_duration((int)$w['duration_sec']); }
+        if ((float)$w['volume_kg'] > 0) { $meta[] = fmt_big((float)$w['volume_kg'] * $k) . ' ' . $un . ' lifted'; }
+        echo '<p class="muted small" style="margin:.4rem 0 0">' . e(implode(' · ', $meta)) . ' · <a href="' . e(url('workout/' . (int)$w['id'])) . '">Open workout</a></p></div></details>';
+    }
+    echo '</section>';
 }
 
 /* ---------- new cards ---------- */

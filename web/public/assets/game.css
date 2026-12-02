@@ -234,3 +234,12 @@ a.eqslot{text-decoration:none;color:inherit}
 .te-mv{display:flex;gap:6px}
 .graphcard .lchart{width:100%;height:auto}
 .graphcard .sb-top,.card .sb-top{gap:10px;align-items:baseline}
+
+.recentw .rw{border-top:1px solid var(--line)}
+.recentw .rw:first-of-type{border-top:0}
+.recentw summary{display:flex;justify-content:space-between;gap:10px;padding:9px 0;cursor:pointer;list-style:none}
+.recentw summary::-webkit-details-marker{display:none}
+.recentw .rw-t{font-weight:600}
+.recentw .rw-d{white-space:nowrap}
+.rw-b{padding:0 0 10px}
+.rw-x{display:flex;justify-content:space-between;gap:10px;padding:3px 0}

@@ -92,6 +92,13 @@ function name_badge(string $type, string $cls, string $inner, string $owner, arr
         . (!empty($d[3]) ? ' data-u="' . e($d[3][0]) . '" data-ul="' . e($d[3][1]) . '"' : '') . ' title="' . e($d[0]) . '">' . $inner . '</span>';
 }
 
+/** An achievement icon that opens the same popup as the name icons. $at = earned date or null; $pct = progress when not earned. */
+function ach_icon(array $d, ?string $at, int $pct = 0, string $cls = 'badge'): string
+{
+    $how = $at ? 'Earned ' . date('j M Y', strtotime($at)) : 'Not earned yet: ' . $pct . '% of the way.';
+    return name_badge($at ? 'ach' : 'ach-locked', $cls . ($at ? '' : ' locked'), (string)$d[2], '', [(string)$d[0], (string)$d[1], $how, [url('badges'), 'All achievements']]);
+}
+
 function role_badge(array $r): string
 {
     static $founder = null, $staff = null;

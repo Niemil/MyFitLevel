@@ -286,9 +286,9 @@ if ($showWorkouts && preg_match('/^(\d+),(\d+)$/', (string)setting('ba:' . $pid,
   <div class="card" id="ach">
     <h4>Achievements <span class="muted">(<?= count($badges) ?>/<?= count($defs) ?>)</span></h4>
     <?php if (!$badges): ?><p class="muted small">No achievements yet.</p><?php endif; ?>
-    <div class="badgerow">
+    <div class="badgerow nbs">
       <?php foreach (array_slice($badges, 0, 12) as $b): if (!isset($defs[$b['code']])) continue; $d = $defs[$b['code']]; ?>
-        <span class="badge" title="<?= e($d[0] . ': ' . $d[1]) ?>"><?= $d[2] ?></span>
+        <?= ach_icon($d, (string)$b['earned_at']) ?>
       <?php endforeach; ?>
     </div>
     <?php if ($isMe): ?><a class="small" href="<?= e(url('badges')) ?>">See all achievements</a><?php endif; ?>

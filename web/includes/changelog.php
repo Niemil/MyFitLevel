@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.96.1','2026-12-02 10:10','Achievement popups',['Tap any achievement icon on a profile or on the Achievements page to open an animated popup with its name, what it needs and when you earned it. Swipe or use the arrows to browse them.'],'new'],
     ['3.96.0','2026-12-02 09:30','Quick weight and steps, steps count for 7 days',['Today has a new Update weight or steps card. Pick today or an earlier day for the steps.','Steps now pay points, boss damage and coins for the last 7 days (was 2), so you can fill them in later by hand.','The weight API accepts a date and ignores older weigh-ins.','The start page also shows total km of cardio and hours of training.'],'new'],
     ['3.95.4','2026-12-02 08:55','Daily rewards pop up',['When you open the Today page and your daily chest or advent door is waiting, a small popup now shows it so you do not miss it. Tap Later to hide it for the session.'],'improve'],
     ['3.95.3','2026-12-02 08:40','Daily chest and advent door first',['On the Today page the daily chest and the advent calendar door now sit right under your hero card, so you do not miss them.'],'improve'],

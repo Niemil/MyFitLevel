@@ -1385,3 +1385,14 @@ html.nbm-lock{overflow:hidden}
 .msearch input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);font:inherit}
 .menu-pop{max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px);overflow-y:auto}
 .menu-pop .mseason button{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-weight:600;text-align:center}
+
+.nbm-t-ach,.nbm-t-ach-locked{position:relative}
+.nbm-t-ach::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,207,74,0),rgba(255,207,74,.55),rgba(255,207,74,0) 40%,rgba(255,150,60,.45) 70%,rgba(255,207,74,0));filter:blur(10px);animation:nbmspin 5s linear infinite;z-index:0}
+.nbm-t-ach>*,.nbm-t-ach{z-index:1}
+.nbm-t-ach{filter:drop-shadow(0 0 16px rgba(255,200,60,.55))}
+.nbm-t-ach-locked{filter:grayscale(1) opacity(.55)}
+.nbm-t-ach,.nbm-t-ach-locked{animation:nbmpop .55s cubic-bezier(.2,.9,.3,1.35) both,nbmfloat 2.8s ease-in-out .6s infinite}
+.badge.nb.locked,.bic.locked{filter:grayscale(1);opacity:.6}
+.bic{display:inline-block;font-size:inherit}
+@keyframes nbmspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.nbm-t-ach::before,.nbm-t-ach,.nbm-t-ach-locked{animation:none}}

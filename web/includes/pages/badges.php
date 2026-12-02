@@ -10,11 +10,11 @@ $defs = badge_defs();
 layout_header('Achievements', 'me');
 ?>
 <h1 class="pagetitle">Achievements <span class="muted">(<?= count($earned) ?>/<?= count($defs) ?>)</span></h1>
-<div class="badgegrid">
+<div class="badgegrid nbs">
 <?php foreach ($defs as $code => [$name, $desc, $icon, $metric, $target]):
     $has = isset($earned[$code]); ?>
   <div class="card bcard <?= $has ? '' : 'locked' ?>">
-    <div class="bicon"><?= $icon ?></div>
+    <div class="bicon"><?= ach_icon([$name, $desc, $icon], $has ? (string)$earned[$code] : null, (int)min(100, floor(metric_value($stats, $metric) / $target * 100)), 'bic') ?></div>
     <h4><?= e($name) ?></h4>
     <p class="muted small"><?= e($desc) ?></p>
     <?php if ($has): ?>

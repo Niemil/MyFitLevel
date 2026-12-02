@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.3','2026-12-02','Desktop menu under the menu button',['On computers the wide menu panel is attached to the right edge, right under the menu button.'],'improve'],
     ['3.99.2','2026-12-02','Centered desktop menu',['On computers the menu is a wide, centered panel under the top bar that always fits the screen.'],'improve'],
     ['3.99.1','2026-12-02','Wider menu on desktop',['On computers and tablets the menu is now a wide panel with five tiles per row instead of a narrow strip.'],'improve'],
     ['3.99.0','2026-12-02','How it works for new members',['New Members who have not logged a workout yet see a short three-step "How it works" card at the top of Today, with a button to log the first workout. It disappears after the first workout.'],'new'],

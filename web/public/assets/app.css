@@ -1515,3 +1515,8 @@ html.nbm-lock{overflow:hidden}
   .menu-pop .mgrid a{padding:9px 6px;gap:4px}
   .menu-pop .mhead{padding:8px 10px}
 }
+
+/* Desktop menu: wide panel anchored under the menu button at the right edge. */
+@media (min-width:701px){
+  .menu-pop{left:auto;right:12px;transform:none;width:min(860px,calc(100vw - 24px))}
+}

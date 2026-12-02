@@ -22,6 +22,25 @@ function onboard_tasks(array $u): array
     return $t;
 }
 
+/** Short "how it works" card for members who have not logged a workout yet. */
+function intro_card(array $u): void
+{
+    if (!empty($u['onboard_hidden']) || val('SELECT 1 FROM workouts WHERE user_id = ? LIMIT 1', [(int)$u['id']])) {
+        return;
+    }
+    ?>
+<section class="card introcard">
+  <h3>How <?= e(site_name()) ?> works</h3>
+  <ol class="introsteps">
+    <li><span><b>Log a workout.</b> Gym, a run or a walk. The first one takes about a minute.</span></li>
+    <li><span><b>Earn points.</b> Every set, run and walk counts. Level up and unlock achievements.</span></li>
+    <li><span><b>Join in.</b> Give props, follow other members and finish quests together.</span></li>
+  </ol>
+  <a class="btn" href="<?= e(url('log')) ?>">Log your first workout</a>
+</section>
+<?php
+}
+
 function onboard_card(array $u): void
 {
     if (!empty($u['onboard_hidden'])) {

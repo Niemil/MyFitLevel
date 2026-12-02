@@ -26,7 +26,7 @@ layout_header('Today', 'today');
     </div>
   </div>
 </section>
-<?php game_today_card($u); verify_banner($u); bw_reminder_card($u); onboard_card($u); today_render($u); ?>
+<?php intro_card($u); game_today_card($u); verify_banner($u); bw_reminder_card($u); onboard_card($u); today_render($u); ?>
 <p class="center"><a class="btn ghost" href="<?= e(url('feed')) ?>">Open the community feed</a> <a class="btn ghost" href="<?= e(url('today/edit')) ?>">Customise this page</a></p>
 <?php if (($u['goal'] ?? '') !== 'fatloss'): ?><p class="center muted small">Want to track food or try fasting? The free sister site <a href="https://snakediet.org" rel="noopener">snakediet.org</a> has it, and <a href="<?= e(url('connect')) ?>">it connects to your account here</a>.</p><?php endif; ?>
 <?php layout_footer(); ?>

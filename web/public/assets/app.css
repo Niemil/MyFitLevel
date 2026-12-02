@@ -1489,3 +1489,8 @@ html.nbm-lock{overflow:hidden}
   .bottomnav::after{width:100px;height:12px;
     background:radial-gradient(circle at 0 0,transparent 11.5px,var(--navb) 12px) left top/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11.5px,var(--navb) 12px) right top/12px 12px no-repeat}
 }
+
+.introcard h3{margin:0 0 .6rem}
+.introsteps{list-style:none;counter-reset:st;margin:0 0 .9rem;padding:0;display:grid;gap:.6rem}
+.introsteps li{counter-increment:st;display:flex;gap:.7rem;align-items:flex-start;line-height:1.4}
+.introsteps li::before{content:counter(st);flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.85rem}

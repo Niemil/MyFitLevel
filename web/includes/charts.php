@@ -31,7 +31,7 @@ function chart_calendar(array $byDay, int $days = 365): string
 }
 
 /** $pts: list of [label, value]. */
-function chart_line(array $pts, string $unit = ''): string
+function chart_line(array $pts, string $unit = '', int $dec = 0): string
 {
     $n = count($pts);
     if ($n < 2) { return '<p class="muted small">Needs at least two sessions to draw a line.</p>'; }
@@ -45,7 +45,7 @@ function chart_line(array $pts, string $unit = ''): string
     $svg = '<svg class="lchart" viewBox="0 0 ' . $W . ' ' . $H . '" role="img">';
     for ($g = 0; $g <= 3; $g++) {
         $v = $lo + ($hi - $lo) * $g / 3; $y = $Y($v);
-        $svg .= '<line x1="' . $l . '" x2="' . ($W - $r) . '" y1="' . round($y, 1) . '" y2="' . round($y, 1) . '" class="gl"/><text x="' . ($l - 6) . '" y="' . round($y + 4, 1) . '" class="cl" text-anchor="end">' . round($v) . '</text>';
+        $svg .= '<line x1="' . $l . '" x2="' . ($W - $r) . '" y1="' . round($y, 1) . '" y2="' . round($y, 1) . '" class="gl"/><text x="' . ($l - 6) . '" y="' . round($y + 4, 1) . '" class="cl" text-anchor="end">' . round($v, $dec) . '</text>';
     }
     $d = ''; $area = '';
     foreach ($pts as $i => $p) { $d .= ($i ? 'L' : 'M') . round($X($i), 1) . ' ' . round($Y($p[1]), 1) . ' '; }

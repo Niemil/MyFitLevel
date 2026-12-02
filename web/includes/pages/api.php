@@ -420,6 +420,7 @@ switch ($route) {
                 }
             }
             q('UPDATE users SET bodyweight_kg = ?, bw_updated = ? WHERE id = ?', [round($kg, 1), $when, $uid]);
+            bw_log($uid, $kg);
             json_out(['ok' => true, 'kg' => round($kg, 1)]);
         }
         json_out(['ok' => true, 'kg' => $user['bodyweight_kg'] !== null ? (float)$user['bodyweight_kg'] : null]);

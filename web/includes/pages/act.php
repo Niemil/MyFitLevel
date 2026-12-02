@@ -286,6 +286,7 @@ switch ($action) {
             $kg = $u['unit'] === 'lb' ? $v / LB_PER_KG : $v;
             if ($kg >= 20 && $kg <= 400) {
                 q('UPDATE users SET bodyweight_kg = ?, bw_updated = ? WHERE id = ?', [round($kg, 1), now(), $uid]);
+                bw_log($uid, $kg);
                 flash('Weight updated.');
             } else {
                 flash('That weight does not look right.', 'err');

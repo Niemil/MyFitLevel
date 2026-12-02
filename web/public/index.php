@@ -28,6 +28,7 @@ $routes = [
     '#^register$#'                 => 'register',
     '#^logout$#'                   => 'logout',
     '#^today$#'                    => 'today',
+    '#^today/edit$#'               => 'today_edit',
     '#^hero-avatar/(\d+)$#'        => 'heroavatar',
     '#^feed$#'                     => 'feed',
     '#^log$#'                      => 'log',

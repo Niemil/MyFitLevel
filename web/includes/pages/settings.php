@@ -45,6 +45,7 @@ if (is_post()) {
         q('UPDATE users SET bw_remind = ?' . ($bwChanged ? ', bw_updated = ?' : '') . ' WHERE id = ?', $bwChanged ? [$rem, now(), $uid] : [$rem, $uid]);
         q('UPDATE users SET display_name = ?, bio = ?, unit = ?, bodyweight_kg = ?, visibility = ?, share_public = ?, prefill = ?, skin = ? WHERE id = ?',
           [$dn ?: null, $bio ?: null, $unit, $bw, $vis, $vis === 'followers' ? 0 : 1, $pre, $skin, $uid]);
+        if ($bwChanged && $bw !== null) { bw_log($uid, (float)$bw); }
         flash('Settings saved.');
     } elseif ($do === 'looks') {
         prof_look_ensure();

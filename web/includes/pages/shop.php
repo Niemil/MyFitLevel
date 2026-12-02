@@ -145,11 +145,18 @@ layout_header('Shop', 'quests');
   <div><b><?= number_format((int)$w['dmg_total']) ?></b><span>total damage</span></div>
   <div><b><?= (int)$w['kills'] ?></b><span>bosses helped down</span></div>
 </div>
+<?php
+$jump = ['potions' => 'Potions', 'equipment' => 'Equipment'];
+foreach (game_set_defs() as $sid => $sdef) { $jump['set-' . $sid] = $sdef['name']; }
+$jump += ['namefx' => 'Name effects', 'frame' => 'Frames', 'banner' => 'Banners', 'poses' => 'Poses'];
+echo jump_nav($jump);
+?>
+<div class="shopsearch"><input type="search" id="shopq" placeholder="Search items, e.g. helmet, titan, wings" autocomplete="off" aria-label="Search the shop"><small class="muted" id="shopqn"></small></div>
 <p><a href="<?= e(url('wardrobe')) ?>">Wardrobe and fitting room</a> <span class="muted small">· try on anything, and buy look-only outfits with no stats</span></p>
 <p class="muted">Coins come from your first two workouts each day, team quests and boss prizes. Gear is permanent. Level still matters most: a high level hits much harder than any item.</p>
 
 <?php game_chest_card($uid); ?>
-<div class="card">
+<div class="card" id="potions">
   <h3>Potions</h3>
   <?php if ($boostPct): ?><p class="ok">Active: +<?= $boostPct ?>% damage until <?= e(date('M j H:i', strtotime((string)$w['boost_until']))) ?>.</p><?php endif; ?>
   <div class="gshop">
@@ -208,17 +215,45 @@ $piece = function (string $k) use ($cat, $owned, $ownedBy, $wearing, $u, $w): vo
     <?php
 };
 ?>
-<div class="card">
-  <h3>Equipment</h3>
+<div class="card" id="equipment">
+  <h3>Equipment <small class="muted">· tap an item for details</small></h3>
   <div class="eqgrid">
     <?php foreach ($gearSlots as $sl => $label): $k = $wearing[$sl] ?? null; ?>
-      <div class="eqslot<?= $k ? '' : ' empty' ?>">
-        <span class="eqic"><?= $k ? gear_icon($k, 44) : '' ?></span>
+      <?php if ($k): ?>
+      <button type="button" class="eqslot" data-info="eqi-<?= e($sl) ?>" title="Tap for details">
+        <span class="eqic"><?= gear_icon($k, 44) ?></span>
         <small class="muted"><?= e($label) ?></small>
-        <b><?= $k ? e($cat[$k][0]) : 'Empty' ?></b>
-      </div>
+        <b><?= e($cat[$k][0]) ?></b>
+      </button>
+      <?php else: ?>
+      <a class="eqslot empty" href="#<?= $sl === 'weapon' || $sl === 'helmet' || $sl === 'armor' || $sl === 'gloves' || $sl === 'boots' ? 'set-wan' : 'owned' ?>">
+        <span class="eqic"></span>
+        <small class="muted"><?= e($label) ?></small>
+        <b>Empty</b>
+      </a>
+      <?php endif; ?>
     <?php endforeach; ?>
   </div>
+  <?php foreach ($gearSlots as $sl => $label): $k = $wearing[$sl] ?? null; if (!$k) { continue; }
+      [$n, $ic, $slx, $dm, $cn, $price, $fl] = $cat[$k];
+      $src = (string)($ownedBy[$k]['source'] ?? '');
+      $srcTxt = ['shop' => 'Bought in the shop', 'boss' => 'Boss drop', 'advent' => 'Advent calendar', 'chest' => 'Chest', 'achievement' => 'Achievement'][$src] ?? 'Earned';
+      $setDef = null; $setN = 0;
+      if (preg_match('/^set_([a-z]+)_[wahgb]$/', $k, $mm) && isset(game_set_defs()[$mm[1]])) {
+          $setDef = game_set_defs()[$mm[1]];
+          foreach (['w', 'a', 'h', 'g', 'b'] as $sf) { if (!empty($owned['set_' . $mm[1] . '_' . $sf])) { $setN++; } }
+      } ?>
+  <div class="eqinfo" id="eqi-<?= e($sl) ?>" hidden>
+    <div class="eqi-head"><span class="eqic"><?= gear_icon($k, 64) ?></span><div><b><?= e($n) ?></b><br><small class="muted"><?= e($label) ?><?= $req = game_item_req($k) > 1 ? ' · level ' . game_item_req($k) : '' ?></small></div></div>
+    <p class="small" style="margin:8px 0 0"><?= $dm ? '+' . $dm . '% damage' : '' ?><?= $dm && $cn ? ' · ' : '' ?><?= $cn ? '+' . $cn . '% coins' : '' ?><?= !$dm && !$cn ? 'Look only, no bonus.' : '' ?></p>
+    <p class="muted small" style="margin:4px 0 0"><?= e($srcTxt) ?><?= $setDef ? '' : ($src === 'shop' ? '' : '') ?></p>
+    <?php if ($setDef): ?><p class="small" style="margin:6px 0 0"><b><?= e($setDef['name']) ?> set</b> (<?= e($setDef['theme']) ?>), <?= $setN ?>/5 owned.<br><span class="muted">3 worn: <?= $setDef['b3'][0] || $setDef['b3'][1] ? ($setDef['b3'][0] ? '+' . $setDef['b3'][0] . '% damage ' : '') . ($setDef['b3'][1] ? '+' . $setDef['b3'][1] . '% coins' : '') : 'no bonus' ?> · all 5: <?= ($setDef['b5'][0] ? '+' . $setDef['b5'][0] . '% damage ' : '') . ($setDef['b5'][1] ? '+' . $setDef['b5'][1] . '% coins' : '') ?></span></p><?php endif; ?>
+    <form method="post" class="eqi-act"><?= csrf_field() ?><input type="hidden" name="item" value="<?= e($k) ?>"><input type="hidden" name="do" value="unequip">
+      <button class="btn small" type="submit">Take off</button>
+      <a class="btn ghost small" href="<?= e(url('wardrobe')) ?>">Fitting room</a>
+      <button class="btn ghost small" type="button" data-close>Close</button></form>
+  </div>
+  <?php endforeach; ?>
   <p style="margin-bottom:4px"><b>+<?= (int)$gear['dmg'] ?>% damage · +<?= (int)$gear['coin'] ?>% coins</b> <span class="muted small">from everything you wear</span></p>
   <?php foreach ($gear['set_bonus'] as $sb): ?><p class="small ok" style="margin:2px 0"><?= e($sb['set']) ?> set (<?= (int)$sb['n'] ?>/5 worn): <?= $sb['dmg'] ? '+' . (int)$sb['dmg'] . '% damage ' : '' ?><?= $sb['coin'] ? '+' . (int)$sb['coin'] . '% coins' : '' ?></p><?php endforeach; ?>
   <p class="muted small" style="margin-bottom:0">One item per slot, so items never stack. Matching set pieces give a bonus: 3 pieces a little, all 5 a lot.</p>
@@ -227,7 +262,7 @@ $piece = function (string $k) use ($cat, $owned, $ownedBy, $wearing, $u, $w): vo
 <?php foreach (game_set_defs() as $sid => $sdef):
     $cnt = 0; $wornN = 0;
     foreach ($sdef['pieces'] as $slot => $pp) { $kk = 'set_' . $sid . '_' . ['weapon' => 'w', 'helmet' => 'h', 'armor' => 'a', 'gloves' => 'g', 'boots' => 'b'][$slot]; if (isset($owned[$kk])) { $cnt++; } if (!empty($owned[$kk])) { $wornN++; } } ?>
-<div class="card">
+<div class="card" id="set-<?= e($sid) ?>">
   <h3><?= e($sdef['name']) ?> set <small class="muted">· <?= e($sdef['theme']) ?> · <?= $cnt ?>/5 owned</small></h3>
   <p class="muted small" style="margin-top:0">3 pieces worn: <?= $sdef['b3'][0] || $sdef['b3'][1] ? ($sdef['b3'][0] ? '+' . $sdef['b3'][0] . '% damage ' : '') . ($sdef['b3'][1] ? '+' . $sdef['b3'][1] . '% coins' : '') : 'no bonus' ?> · all 5 worn: <?= ($sdef['b5'][0] ? '+' . $sdef['b5'][0] . '% damage ' : '') . ($sdef['b5'][1] ? '+' . $sdef['b5'][1] . '% coins' : '') ?></p>
   <div class="gshop">
@@ -240,18 +275,27 @@ $piece = function (string $k) use ($cat, $owned, $ownedBy, $wearing, $u, $w): vo
 // Other gear you own: older items, boss drops and achievement items
 $otherOwned = array_filter(array_keys($owned), fn($k) => isset($cat[$k]) && !in_array($cat[$k][2], $cosSlots, true) && !in_array($k, $setKeys, true) && strpos($k, 'look_') !== 0);
 if ($otherOwned): ?>
-<div class="card">
+<div class="card" id="owned">
   <h3>Other gear you own</h3>
   <div class="gshop"><?php foreach ($otherOwned as $k) { $piece($k); } ?></div>
 </div>
 <?php endif; ?>
 
 <?php foreach ($cosSlots as $slot): $label = $slots[$slot]; ?>
-<div class="card">
+<div class="card" id="<?= e($slot) ?>">
   <h3><?= e($label) ?></h3>
   <div class="gshop"><?php foreach ($cat as $k => $i2) { if ($i2[2] === $slot) { $piece($k); } } ?></div>
 </div>
 <?php endforeach; ?>
+<?php
+$pl = fito_look($uid); $pp = fito_poses(); $pown = rows('SELECT pose FROM user_poses WHERE user_id = ?', [$uid]);
+?>
+<div class="card" id="poses">
+  <h3>Poses <small class="muted">· <?= count($pp) ?> poses from 50 coins</small></h3>
+  <p class="muted small" style="margin-top:0">Flex, victory, sitting, funny ones. Your gear and look follow every pose, and you preview each one on your own character before you buy.</p>
+  <div class="posestrip"><?php foreach (['flex', 'victory', 'dab', 'cool'] as $pk) { if (isset($pp[$pk])) { echo '<span>' . fito_dressed(['pose' => $pk] + $pl, 80) . '</span>'; } } ?></div>
+  <a class="btn" href="<?= e(url('character#poses')) ?>">Browse poses</a>
+</div>
 <p class="muted small">Rare boss drops, relics and advent treasures show up here once you win them, and they cannot be bought.</p>
 
 <?php if ($hist): ?>
@@ -260,4 +304,5 @@ if ($otherOwned): ?>
 </div>
 <?php endif; ?>
 <script src="<?= e(asset('keepscroll.js')) ?>" defer></script>
+<script src="<?= e(asset('shopui.js')) ?>" defer></script>
 <?php layout_footer(); ?>

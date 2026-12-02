@@ -200,3 +200,19 @@ a.gboss:hover .gb-emoji{transform:scale(1.06)}
 .potionnudge{border:1px solid rgba(255,213,74,.5)}
 .pn-row{display:flex;align-items:center;gap:10px;margin:.3rem 0}.pn-row>span:last-of-type{flex:1;min-width:0}.pn-row .btn{flex:none}
 @media (prefers-reduced-motion:reduce){.ad-front,.adv-door.today .ad-front,.advm-box,.advm-ic{animation:none;transition:none}}
+/* shop: banner previews, jump menu, search, item details */
+.gi-ic .cpv{width:150px;height:44px}.gi-ic .cpv-bn{height:40px}
+.jumpnav{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:0 0 10px;background:var(--bg,#101a28);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.jumpnav::-webkit-scrollbar{display:none}
+.jumpnav a{flex:none;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:.85rem;text-decoration:none;color:inherit;background:var(--card2)}
+.jumpnav a:hover{border-color:var(--accent)}
+:target{scroll-margin-top:56px}
+.shopsearch{margin:6px 0 10px}.shopsearch input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:inherit;font:inherit}
+button.eqslot{font:inherit;color:inherit;background:transparent;cursor:pointer}
+button.eqslot:hover,button.eqslot:focus-visible{border-color:var(--accent)}
+a.eqslot{text-decoration:none;color:inherit}
+.itemdlg{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
+.itemdlg>div{max-width:360px;width:100%;background:var(--card,#17212f);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0009}
+.eqi-head{display:flex;gap:12px;align-items:center}
+.eqi-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.posestrip{display:flex;gap:6px;justify-content:space-between;margin:8px 0 12px}.posestrip span{flex:1;display:block}.posestrip svg{width:100%;height:auto}

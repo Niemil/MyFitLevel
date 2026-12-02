@@ -72,7 +72,8 @@ layout_header('Character', 'me');
   </div>
 </div>
 
-<div class="card">
+<?= jump_nav(['wearing' => 'Wearing', 'animal' => 'Animal', 'poses' => 'Poses', 'build' => 'Build', 'eyes' => 'Eye colour']) ?>
+<div class="card" id="wearing">
   <h3>Wearing</h3>
   <?php foreach ($slotNames as $sl => $label): $g = $look['gear'][$sl] ?? null; ?>
     <div class="gb-row"><span class="grow"><?= e($label) ?></span><b><?= $g ? e($g['name']) : '<span class="muted">Nothing</span>' ?></b></div>
@@ -80,7 +81,7 @@ layout_header('Character', 'me');
   <p class="muted small" style="margin-bottom:0">New gear shows up on Fito as soon as you equip it. Early gear looks rough and the best gear shines. <a href="<?= e(url('shop')) ?>">Open the Shop</a></p>
 </div>
 
-<div class="card">
+<div class="card" id="animal">
   <h3>Animal</h3>
   <p class="muted small" style="margin-top:0">Your first pick is free. Changing later costs <?= FITO_SPECIES_COST ?> coins.</p>
   <div class="spgrid">
@@ -112,7 +113,7 @@ layout_header('Character', 'me');
   <?php endforeach; ?>
 </div>
 
-<div class="card">
+<div class="card" id="build">
   <h3>Build</h3>
   <p class="muted small" style="margin-top:0">Pick a male or a female look for your animal. It is free to change.</p>
   <form method="post" class="inl"><?= csrf_field() ?><input type="hidden" name="do" value="body">
@@ -120,7 +121,7 @@ layout_header('Character', 'me');
     <button class="btn small<?= $look['body'] === 'f' ? '' : ' ghost' ?>" name="body" value="f" type="submit">Female</button></form>
 </div>
 
-<div class="card">
+<div class="card" id="eyes">
   <h3>Eye colour</h3>
   <div class="eyegrid">
     <?php $ec = ['ice' => '#62ccff', 'emerald' => '#4be28a', 'amber' => '#ffb54a', 'crimson' => '#ff6b6b', 'violet' => '#b58cff', 'gold' => '#ffe066']; ?>

@@ -1022,6 +1022,16 @@ function uname_cls(string $username): string
 }
 
 /** Small CSS-only preview for a cosmetic shop item. */
+/** Row of jump links at the top of a long page. $items = [anchor => label]. */
+function jump_nav(array $items): string
+{
+    $h = '<nav class="jumpnav" aria-label="Jump to section">';
+    foreach ($items as $id => $label) {
+        $h .= '<a href="#' . e($id) . '">' . e($label) . '</a>';
+    }
+    return $h . '</nav>';
+}
+
 function cosm_preview(string $key, string $slot): string
 {
     $id = substr($key, 5);

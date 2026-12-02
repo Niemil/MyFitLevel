@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.95.2','2026-12-02 08:30','Mobile menu fix',['The last items in the mobile menu (theme switch, Settings, footer links) are no longer hidden behind the bottom bar.','Settings: if you want a different @handle, contact Sozu.'],'fix'],
     ['3.95.1','2026-12-02 08:20','Seasonal theme switch',['New quick switch in the menu to turn the Christmas (or Halloween) theme off and on.','Settings now explains that your display name can change but your @handle stays the same.'],'improve'],
     ['3.95.0','2026-12-02 06:10','Grouped menu and site search',['The main menu is now grouped into Train, Game, Community and You, with a search box at the top.','New search page finds pages, exercises, shop items, poses and members. Shop links open pre-filtered.'],'improve'],
     ['3.94.0','2026-12-02 05:40','Shop: previews, item details, search and jump menu',['Profile banners, frames and name effects now show a real preview in the shop.','Tap a worn item in Equipment to see its stats, where it came from and which set it belongs to, and take it off.','New jump menu at the top of the Shop and Character pages, plus a search field in the Shop.','The Shop now has a Poses section that links to the pose picker.'],'improve'],

@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.97.1','2026-12-02 12:10','Graphs for every exercise',['Insights now has graphs for cardio (distance, pace and time per session), bodyweight moves (best set and total reps) and timed exercises, not only lifts.','New overview graphs on Insights for cardio per week, steps and bodyweight.'],'improve'],
     ['3.97.0','2026-12-02 11:30','Customise your Today page',['New: Customise this page (bottom of Today). Choose which cards you see, move them up or down and reset to the standard page any time.','New cards to add: My team, Latest records, Next achievement and up to two graphs (an exercise, cardio per week, weekly volume, steps or bodyweight).','Your weigh-ins are now saved so the bodyweight graph has history.'],'new'],
     ['3.96.1','2026-12-02 10:10','Achievement popups',['Tap any achievement icon on a profile or on the Achievements page to open an animated popup with its name, what it needs and when you earned it. Swipe or use the arrows to browse them.'],'new'],
     ['3.96.0','2026-12-02 09:30','Quick weight and steps, steps count for 7 days',['Today has a new Update weight or steps card. Pick today or an earlier day for the steps.','Steps now pay points, boss damage and coins for the last 7 days (was 2), so you can fill them in later by hand.','The weight API accepts a date and ignores older weigh-ins.','The start page also shows total km of cardio and hours of training.'],'new'],

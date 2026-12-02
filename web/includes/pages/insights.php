@@ -4,6 +4,7 @@ declare(strict_types=1);
 /* Your training in numbers: volume, balance, records and a graph per exercise. Private to the logged-in user. */
 $u = require_login();
 game_ensure();
+today_ensure();
 define('GAME_CSS', true);
 $uid = (int)$u['id'];
 $unit = ($u['unit'] ?? 'kg') === 'lb' ? 'lb' : 'kg';
@@ -63,18 +64,36 @@ $done = rows("SELECT e.id, e.name, COUNT(*) c FROM workout_sets s JOIN exercises
     WHERE s.user_id = ? AND s.is_warmup = 0 GROUP BY e.id, e.name ORDER BY c DESC LIMIT 80", [$uid]);
 $exId = (int)($_GET['ex'] ?? 0);
 if (!$exId && $done) { $exId = (int)$done[0]['id']; }
-$exName = ''; $c1 = $c2 = $c3 = []; $recent = [];
+$exName = ''; $exKind = 'weight'; $charts = []; $recent = []; $facts = []; $ses = [];
+$lbU = $unit === 'lb'; $dk = $lbU ? 0.621371 : 1.0; $du = $lbU ? 'mi' : 'km';
 foreach ($done as $d) { if ((int)$d['id'] === $exId) { $exName = (string)$d['name']; } }
 if ($exName !== '') {
-    foreach (rows("SELECT w.id wid, DATE(w.performed_at) d, MAX(s.weight_kg * (1 + s.reps / 30)) e1, MAX(s.weight_kg) mx, SUM(s.weight_kg * s.reps) vol, COUNT(*) sets, MAX(s.reps) mr
+    $ses = array_reverse(rows("SELECT w.id wid, DATE(w.performed_at) d, MAX(s.weight_kg * (1 + s.reps / 30)) e1, MAX(s.weight_kg) mx, SUM(s.weight_kg * s.reps) vol, COUNT(*) sets, MAX(s.reps) mr, SUM(s.reps) tr,
+        COALESCE(SUM(s.distance_m),0) dist, COALESCE(SUM(s.duration_sec),0) dur
         FROM workout_sets s JOIN workouts w ON w.id = s.workout_id
-        WHERE s.user_id = ? AND s.exercise_id = ? AND s.is_warmup = 0 GROUP BY w.id, d ORDER BY d DESC, w.id DESC LIMIT 40", [$uid, $exId]) as $r) {
-        $lab = date('j M', strtotime($r['d']));
-        array_unshift($c1, [$lab, (float)$r['e1'] * $k]);
-        array_unshift($c2, [$lab, (float)$r['mx'] * $k]);
-        array_unshift($c3, [$lab, (float)$r['vol'] * $k]);
-        if (count($recent) < 6) { $recent[] = $r; }
+        WHERE s.user_id = ? AND s.exercise_id = ? AND s.is_warmup = 0 GROUP BY w.id, d ORDER BY d DESC, w.id DESC LIMIT 40", [$uid, $exId]));
+    $series = function (callable $f) use ($ses) { $o = []; foreach ($ses as $r) { $v = $f($r); if ($v !== null) { $o[] = [date('j M', strtotime($r['d'])), $v]; } } return $o; };
+    if (array_sum(array_column($ses, 'e1')) > 0) {
+        $charts[] = ['Estimated one-rep max (' . $unit . ')', ' ' . $unit, 0, $series(fn($r) => (float)$r['e1'] * $k), true];
+        $charts[] = ['Heaviest set per session (' . $unit . ')', ' ' . $unit, 0, $series(fn($r) => (float)$r['mx'] * $k), false];
+        $charts[] = ['Volume per session (' . $unit . ')', ' ' . $unit, 0, $series(fn($r) => (float)$r['vol'] * $k), false];
+        $facts = [['best 1RM', fmt_big((float)max(array_column($ses, 'e1')) * $k) . ' ' . $unit], ['heaviest set', fmt_big((float)max(array_column($ses, 'mx')) * $k) . ' ' . $unit]];
     }
+    if (array_sum(array_column($ses, 'dist')) > 0) {
+        $charts[] = ['Distance per session (' . $du . ')', ' ' . $du, 1, $series(fn($r) => (float)$r['dist'] > 0 ? (float)$r['dist'] / 1000 * $dk : null), true];
+        $charts[] = ['Pace (min per ' . $du . ', lower is faster)', ' min/' . $du, 1, $series(fn($r) => ((float)$r['dist'] > 0 && (float)$r['dur'] > 0) ? ((float)$r['dur'] / 60) / ((float)$r['dist'] / 1000 * $dk) : null), false];
+        $facts = [['total', fmt_num((float)array_sum(array_column($ses, 'dist')) / 1000 * $dk, 1) . ' ' . $du], ['longest', fmt_num((float)max(array_column($ses, 'dist')) / 1000 * $dk, 1) . ' ' . $du]];
+    }
+    if (array_sum(array_column($ses, 'dur')) > 0) {
+        $charts[] = ['Time per session (minutes)', ' min', 0, $series(fn($r) => (float)$r['dur'] > 0 ? (float)$r['dur'] / 60 : null), !$charts];
+        if (!$facts) { $facts = [['total time', fmt_duration((int)array_sum(array_column($ses, 'dur')))]]; }
+    }
+    if (array_sum(array_column($ses, 'tr')) > 0 && array_sum(array_column($ses, 'e1')) == 0) {
+        $charts[] = ['Best set (reps)', ' reps', 0, $series(fn($r) => (float)$r['mr']), !$charts];
+        $charts[] = ['Total reps per session', ' reps', 0, $series(fn($r) => (float)$r['tr']), false];
+        $facts = [['best set', (int)max(array_column($ses, 'mr')) . ' reps'], ['total reps', number_format((int)array_sum(array_column($ses, 'tr')))]];
+    }
+    $recent = array_slice(array_reverse($ses), 0, 6);
 }
 
 layout_header('Insights', 'me');
@@ -131,6 +150,14 @@ layout_header('Insights', 'me');
 </div>
 <?php endif; ?>
 
+<?php foreach (['cardio', 'steps', 'weight'] as $gk):
+    if ($gk === 'weight' && !(int)val('SELECT COUNT(*) FROM bw_log WHERE user_id = ?', [$uid])) { continue; }
+    if ($gk === 'cardio' && !(int)val('SELECT COUNT(*) FROM workout_sets WHERE user_id = ? AND distance_m > 0', [$uid])) { continue; }
+    if ($gk === 'steps' && !(int)val('SELECT COUNT(*) FROM daily_steps WHERE user_id = ?', [$uid])) { continue; }
+    [$gt1, $gsvg] = graph_build($u, $gk); ?>
+<div class="card"><h3><?= e($gt1) ?></h3><?= $gsvg ?><p class="muted small" style="margin:.4rem 0 0">Want this on your Today page? <a href="<?= e(url('today/edit')) ?>">Customise Today</a>.</p></div>
+<?php endforeach; ?>
+
 <div class="card" id="explore">
   <h3>Exercise explorer</h3>
   <?php if (!$done): ?><p class="muted small">Nothing logged yet.</p><?php else: ?>
@@ -140,15 +167,16 @@ layout_header('Insights', 'me');
     </select>
     <noscript><button class="btn small">Show</button></noscript>
   </form>
-  <?php if ($c2): ?>
-    <details class="fold" open><summary>Estimated one-rep max <small class="muted">(<?= e($unit) ?>)</small></summary><?= chart_line($c1, ' ' . $unit) ?></details>
-    <details class="fold"><summary>Heaviest set per session <small class="muted">(<?= e($unit) ?>)</small></summary><?= chart_line($c2, ' ' . $unit) ?></details>
-    <details class="fold"><summary>Volume per session <small class="muted">(<?= e($unit) ?>)</small></summary><?= chart_line($c3, ' ' . $unit) ?></details>
-    <h4>Latest sessions</h4>
-    <?php foreach ($recent as $r): ?>
-    <a class="gb-row insprow" href="<?= e(url('workout/' . (int)$r['wid'])) ?>"><span class="grow"><?= e(date('M j', strtotime($r['d']))) ?><br><small class="muted"><?= (int)$r['sets'] ?> sets, best <?= (int)$r['mr'] ?> reps</small></span><b><?= e(fmt_big((float)$r['mx'] * $k)) ?> <?= e($unit) ?></b></a>
+  <?php if ($charts): ?>
+    <?php if ($facts): ?><div class="statgrid ins4"><?php foreach ($facts as $f): ?><div><b><?= e($f[1]) ?></b><span><?= e($f[0]) ?></span></div><?php endforeach; ?><div><b><?= count($ses) ?></b><span>sessions</span></div></div><?php endif; ?>
+    <?php foreach ($charts as $c): ?>
+    <details class="fold"<?= $c[4] ? ' open' : '' ?>><summary><?= e($c[0]) ?></summary><?= chart_line($c[3], $c[1], $c[2]) ?></details>
     <?php endforeach; ?>
-  <?php else: ?><p class="muted small">This one is a cardio or bodyweight move, so there is no weight graph. Pick a lift above.</p><?php endif; ?>
+    <h4>Latest sessions</h4>
+    <?php foreach ($recent as $r): $line = (float)$r['dist'] > 0 ? fmt_num((float)$r['dist'] / 1000 * $dk, 1) . ' ' . $du : ((float)$r['mx'] > 0 ? fmt_big((float)$r['mx'] * $k) . ' ' . $unit : ((float)$r['dur'] > 0 && !(int)$r['tr'] ? fmt_duration((int)$r['dur']) : (int)$r['tr'] . ' reps')); ?>
+    <a class="gb-row insprow" href="<?= e(url('workout/' . (int)$r['wid'])) ?>"><span class="grow"><?= e(date('M j', strtotime($r['d']))) ?><br><small class="muted"><?= (int)$r['sets'] ?> set<?= (int)$r['sets'] === 1 ? '' : 's' ?><?= (float)$r['dur'] > 0 ? ', ' . e(fmt_duration((int)$r['dur'])) : '' ?></small></span><b><?= e($line) ?></b></a>
+    <?php endforeach; ?>
+  <?php else: ?><p class="muted small">Not enough logged for this one yet.</p><?php endif; ?>
   <?php endif; ?>
 </div>
 <?php endif; ?>

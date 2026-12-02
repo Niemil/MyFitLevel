@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.98.3','2026-12-02','Docked bottom bar',['The bottom bar is now a solid bar at the very bottom of the screen, with no gaps around it.','Track is a raised square button again.'],'improve'],
     ['3.98.2','2026-12-02','Bottom bar with a notch, narrow-phone header',['The bottom bar now wraps around the raised Track button with a snug cutout, with a soft shadow in light mode and a neon glow in dark mode.','Join free is fully visible in the top bar on iPhone-sized screens.'],'improve'],
     ['3.98.1','2026-12-02','Mobile menu is now a full sheet',['The menu covers the whole page from the header down to the bottom bar, so nothing behind it shows through.','Everything scrolls inside it and the footer links always clear the bottom bar, on any phone size.'],'improve'],
     ['3.98.0','2026-12-02 13:30','Exercise stats with graphs',['Every exercise now has its own stats page: tap one under Exercise stats on a profile (or Full stats on Insights). Works on phone and desktop.','Pick what the graph shows: est. 1RM, heaviest, volume, reps and sets for lifts; distance, average speed, pace and time for cardio. Choose 1M, 3M, 6M, 1Y or All, with a trend line, best point and touch tooltips.','Records (best weight at 1, 3, 5, 8 and 10 reps, longest distance, fastest speed) and a history you can open set by set.','Respects each member\'s privacy setting.'],'new'],

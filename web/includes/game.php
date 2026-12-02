@@ -387,6 +387,29 @@ function game_steps_bar(array $u): void
         . '<div class="sb-track"><i style="width:' . $pct . '%"></i></div></a>';
 }
 
+/** Small card on Today: update weight and steps (for today or an earlier day) without leaving the page. */
+function quick_update_card(array $u): void
+{
+    $uid = (int)$u['id'];
+    $lb = ($u['unit'] ?? 'kg') === 'lb';
+    $bw = $u['bodyweight_kg'] !== null ? (float)$u['bodyweight_kg'] : null;
+    $cur = $bw !== null ? fmt_num($lb ? $bw * LB_PER_KG : $bw, 1) : '';
+    $upd = !empty($u['bw_updated']) ? rel_time((string)$u['bw_updated']) : '';
+    $today = (int)val('SELECT COALESCE(steps,0) FROM daily_steps WHERE user_id = ? AND day = ?', [$uid, date('Y-m-d')]);
+    echo '<details class="card quickupd"><summary><b>Update weight or steps</b><small class="muted"> ' . ($cur !== '' ? e($cur . ($lb ? ' lb' : ' kg') . ($upd ? ', ' . $upd : '')) . ' · ' : '') . number_format($today) . ' steps today</small></summary>';
+    echo '<form method="post" action="' . e(url('act/bw_quick')) . '" class="qu-row">' . csrf_field()
+       . '<label>Weight (' . ($lb ? 'lb' : 'kg') . ')<input name="bodyweight" inputmode="decimal" placeholder="' . e($cur ?: '75') . '" required></label><button class="btn small" type="submit">Save weight</button></form>';
+    echo '<form method="post" action="' . e(url('act/steps_quick')) . '" class="qu-row">' . csrf_field()
+       . '<label>Steps<input name="steps" inputmode="numeric" placeholder="8500" required></label>'
+       . '<label>Day<select name="day">';
+    for ($i = 0; $i <= 6; $i++) {
+        $d = date('Y-m-d', strtotime('-' . $i . ' days'));
+        echo '<option value="' . e($d) . '">' . ($i === 0 ? 'Today' : ($i === 1 ? 'Yesterday' : date('D j M', strtotime($d)))) . '</option>';
+    }
+    echo '</select></label><button class="btn small" type="submit">Save steps</button></form>';
+    echo '<p class="muted small" style="margin:6px 0 0">Steps count for the boss and coins for 7 days back, so you can fill them in later. Saving a day again replaces its number.</p></details>';
+}
+
 /** Points earned from daily steps: one point per N steps, counting at most the daily cap. Derived, so corrections stay right. */
 function game_steps_points(int $uid): int
 {
@@ -398,11 +421,11 @@ function game_steps_points(int $uid): int
     return (int)val('SELECT COALESCE(SUM(FLOOR(LEAST(steps, ?) / ?)),0) FROM daily_steps WHERE user_id = ?', [$cap, $per, $uid]);
 }
 
-/** Steps feed the game too: new step points hit the bosses, and 5k / 10k / 15k days pay a few coins. Only for the last 2 days. */
+/** Steps feed the game too: new step points hit the bosses, and 5k / 10k / 15k days pay a few coins. Counts for the last 7 days, so late or manual entries still pay. */
 function game_steps_rewards(int $uid, string $day): string
 {
     try {
-        if ($day < date('Y-m-d', strtotime('-2 days'))) {
+        if ($day < date('Y-m-d', strtotime('-7 days'))) {
             return '';
         }
         $r = row('SELECT steps, pts_hit, coin_paid FROM daily_steps WHERE user_id = ? AND day = ?', [$uid, $day]);

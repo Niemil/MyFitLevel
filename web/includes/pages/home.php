@@ -12,6 +12,8 @@ $liftedLb = $lifted * LB_PER_KG;
 $setsN = (int)val("SELECT COUNT(*) FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.is_warmup = 0 AND e.kind IN ('weight','bodyweight')");
 $repsN = (int)val("SELECT COALESCE(SUM(s.reps),0) FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.is_warmup = 0 AND e.kind IN ('weight','bodyweight')");
 $stepsN = (int)val('SELECT COALESCE(SUM(steps),0) FROM daily_steps');
+$kmN = (float)val('SELECT COALESCE(SUM(distance_m),0) FROM workout_sets WHERE is_warmup = 0') / 1000;
+$hoursN = (float)val('SELECT COALESCE(SUM(duration_sec),0) FROM workout_sets WHERE is_warmup = 0') / 3600;
 $popular = rows("SELECT e.name, COUNT(DISTINCT s.workout_id) n FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id WHERE e.kind IN ('cardio','duration') GROUP BY e.id, e.name HAVING n >= 3 ORDER BY n DESC LIMIT 4");
 $lifters = (int)val('SELECT COUNT(DISTINCT user_id) FROM workouts');
 $avgW = $lifters > 0 ? round($workouts / $lifters, 1) : 0;
@@ -83,6 +85,8 @@ layout_header($name . ': Free Workout Tracker & Fitocracy Alternative', '', [
       <div class="sc"><i class="sc-ic">🔁</i><b data-count="<?= $setsN ?>" data-fmt="c"><?= e(fmt_big($setsN)) ?></b><span class="sc-lab">gym sets</span></div>
       <div class="sc"><i class="sc-ic">🔥</i><b data-count="<?= $repsN ?>" data-fmt="c"><?= e(fmt_big($repsN)) ?></b><span class="sc-lab">gym reps</span></div>
       <?php if ($stepsN > 0): ?><div class="sc"><i class="sc-ic">👟</i><b data-count="<?= $stepsN ?>" data-fmt="c"><?= e(fmt_big($stepsN)) ?></b><span class="sc-lab">steps walked</span></div><?php endif; ?>
+      <?php if ($kmN >= 1): ?><div class="sc"><i class="sc-ic">🚴</i><b data-count="<?= (int)round($kmN) ?>" data-fmt="c"><?= e(fmt_big($kmN)) ?></b><span class="sc-lab">km of cardio logged</span></div><?php endif; ?>
+      <?php if ($hoursN >= 1): ?><div class="sc"><i class="sc-ic">⏱</i><b data-count="<?= (int)round($hoursN) ?>" data-fmt="c"><?= e(fmt_big($hoursN)) ?></b><span class="sc-lab">hours of training</span></div><?php endif; ?>
       <div class="sc"><i class="sc-ic">📈</i><b data-count="<?= (int)round($avgW * 10) ?>" data-fmt="d1"><?= e(number_format($avgW, 1)) ?></b><span class="sc-lab">workouts per lifter</span></div>
       <?php if ($popular): ?>
       <div class="sc sc-wide sc-pop"><span class="sc-lab">Popular beyond the gym</span>

@@ -85,7 +85,7 @@ layout_header('Steps', 'me');
     <label>Steps <input name="steps" inputmode="numeric" placeholder="e.g. 8500" required></label>
     <label>Distance in km (optional) <input name="km" inputmode="decimal" placeholder="blank = estimated from steps"></label>
     <button class="btn" type="submit">Save</button>
-    <p class="muted small">You can fill in the last 14 days. As the day goes on, just save your new total: saving again replaces the day. Phone sync only ever raises a day, never lowers it.</p>
+    <p class="muted small">You can fill in the last 14 days. Points and coins from steps count for the last 7 days. As the day goes on, just save your new total: saving again replaces the day. Phone sync only ever raises a day, never lowers it.</p>
   </form>
 </div>
 

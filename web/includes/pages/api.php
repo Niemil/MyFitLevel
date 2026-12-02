@@ -413,7 +413,13 @@ switch ($route) {
             if ($kg < 20 || $kg > 400) {
                 json_out(['ok' => false, 'error' => 'Send JSON like {"kg": 81.5}'], 400);
             }
-            q('UPDATE users SET bodyweight_kg = ?, bw_updated = ? WHERE id = ?', [round($kg, 1), now(), $uid]);
+            $when = now();
+            if (!empty($body['date']) && ($ts = strtotime((string)$body['date'])) && $ts <= time() + 86400) {
+                if (!empty($user['bw_updated']) && $ts < strtotime(date('Y-m-d', (int)strtotime((string)$user['bw_updated'])))) {
+                    json_out(['ok' => true, 'kg' => $user['bodyweight_kg'] !== null ? (float)$user['bodyweight_kg'] : null, 'ignored' => 'older than the saved weight']);
+                }
+            }
+            q('UPDATE users SET bodyweight_kg = ?, bw_updated = ? WHERE id = ?', [round($kg, 1), $when, $uid]);
             json_out(['ok' => true, 'kg' => round($kg, 1)]);
         }
         json_out(['ok' => true, 'kg' => $user['bodyweight_kg'] !== null ? (float)$user['bodyweight_kg'] : null]);

@@ -220,3 +220,8 @@ a.eqslot{text-decoration:none;color:inherit}
 .daypop[hidden]{display:none}
 .daypop>div{max-width:360px;width:100%;background:var(--card,#17212f);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0009;display:grid;gap:12px}
 .daypop h3{margin:0}
+.quickupd summary{cursor:pointer;list-style:none}
+.quickupd summary::-webkit-details-marker{display:none}
+.quickupd[open] summary{margin-bottom:8px}
+.qu-row{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0}
+.qu-row label{flex:1;min-width:110px;margin:0}

@@ -293,6 +293,12 @@ switch ($action) {
         }
         redirect('today');
 
+    case 'steps_quick':
+        $stp = (int)preg_replace('/[^0-9]/', '', (string)($_POST['steps'] ?? '0'));
+        $res = rate_ok('steps:' . $uid, 60, 3600) ? game_steps_set($uid, (string)($_POST['day'] ?? date('Y-m-d')), $stp, 0, 'manual') : ['ok' => false, 'error' => 'Slow down a little.'];
+        flash($res['ok'] ? 'Saved ' . number_format($stp) . ' steps. ' . ($res['game'] ?? '') : (string)$res['error'], $res['ok'] ? 'ok' : 'err');
+        redirect('today');
+
     case 'item_vis':
         item_vis_ensure();
         $tb = ($_POST['kind'] ?? '') === 'post' ? 'posts' : 'workouts';

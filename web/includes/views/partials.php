@@ -205,6 +205,12 @@ function layout_header(string $title, string $active = '', array $meta = []): vo
           <?php if ($u['is_admin']): ?><a href="<?= e(url('admin')) ?>">Admin</a><?php endif; ?>
         </div>
         <?php endif; ?>
+        <?php if (season_skin() !== 'levelup'): $seasonOn = in_array(active_skin($u), ['christmas', 'halloween'], true); ?>
+        <form class="mseason" method="post" action="<?= e(url('act/season')) ?>"><?= csrf_field() ?>
+          <input type="hidden" name="on" value="<?= $seasonOn ? '0' : '1' ?>">
+          <button type="submit"><?= $seasonOn ? 'Turn off ' . (season_skin() === 'christmas' ? 'Christmas' : 'Halloween') . ' theme' : 'Turn on seasonal theme' ?></button>
+        </form>
+        <?php endif; ?>
         <div class="mfoot">
           <a href="<?= e(url('feedback')) ?>"><?= icon('help') ?> Send feedback</a>
           <a href="<?= e(url('points')) ?>"><?= icon('help') ?> How points work</a>

@@ -1384,3 +1384,4 @@ html.nbm-lock{overflow:hidden}
 .mgroup{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 2px -4px}
 .msearch input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);font:inherit}
 .menu-pop{max-height:calc(100vh - 70px);overflow-y:auto}
+.menu-pop .mseason button{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-weight:600;text-align:center}

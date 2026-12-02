@@ -301,6 +301,12 @@ switch ($action) {
         flash(empty($_POST['hide']) ? 'Now public.' : 'Now visible to members only.');
         redirect(($tb === 'posts' ? 'post/' : 'workout/') . $iid);
 
+    case 'season':
+        // quick switch from the menu: off = the standard look all year, on = follow the season again
+        $on = ($_POST['on'] ?? '') === '1';
+        q('UPDATE users SET skin = ? WHERE id = ?', [$on ? 'auto' : 'levelup', $uid]);
+        break;
+
     case 'workout_delete':
         $wid = (int)($_POST['workout_id'] ?? 0);
         delete_workout($wid, $uid);

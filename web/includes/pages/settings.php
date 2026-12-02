@@ -155,7 +155,7 @@ layout_header('Settings');
   <h3>Profile &amp; preferences</h3>
   <form method="post">
     <?= csrf_field() ?><input type="hidden" name="do" value="profile">
-    <label>Display name <input name="display_name" maxlength="60" value="<?= e($u['display_name'] ?? '') ?>" placeholder="<?= e($u['username']) ?>"></label>
+    <label>Display name <input name="display_name" maxlength="60" value="<?= e($u['display_name'] ?? '') ?>" placeholder="<?= e($u['username']) ?>"><small class="muted">You can change this any time. Your handle @<?= e($u['username']) ?> stays the same: it is what you log in with and what others use to mention you and find your profile.</small></label>
     <label>Bio <textarea name="bio" rows="2" maxlength="300"><?= e($u['bio'] ?? '') ?></textarea></label>
     <div class="row2">
       <label>Units <select name="unit"><option value="kg" <?= $u['unit'] === 'kg' ? 'selected' : '' ?>>Kilograms</option><option value="lb" <?= $u['unit'] === 'lb' ? 'selected' : '' ?>>Pounds</option></select></label>

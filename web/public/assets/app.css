@@ -1460,3 +1460,11 @@ html.nbm-lock{overflow:hidden}
   .bottomnav a.fab{align-self:flex-start;margin-top:-26px;width:64px;height:64px;min-width:0;padding:0;border-radius:18px;justify-content:center;gap:1px;
     box-shadow:0 8px 20px var(--glow)!important;animation:none}
 }
+
+/* Bar fused with Track: straight top edge, button rises out of it and shadows the page. */
+@media (max-width:899px){
+  .bottomnav{border-radius:0!important}
+  .bottomnav a.fab{margin-top:-30px;height:68px;border-radius:18px 18px 12px 12px;
+    box-shadow:0 -8px 22px rgba(0,0,0,.4),0 0 18px var(--glow)!important}
+  :root[data-theme=light] .bottomnav a.fab{box-shadow:0 -8px 22px rgba(30,20,70,.28),0 0 14px var(--glow)!important}
+}

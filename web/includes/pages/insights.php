@@ -172,6 +172,7 @@ layout_header('Insights', 'me');
     <?php foreach ($charts as $c): ?>
     <details class="fold"<?= $c[4] ? ' open' : '' ?>><summary><?= e($c[0]) ?></summary><?= chart_line($c[3], $c[1], $c[2]) ?></details>
     <?php endforeach; ?>
+    <p><a class="btn small" href="<?= e(url('lift/' . $u['username'] . '/' . (int)$exId)) ?>">Full stats and graphs</a></p>
     <h4>Latest sessions</h4>
     <?php foreach ($recent as $r): $line = (float)$r['dist'] > 0 ? fmt_num((float)$r['dist'] / 1000 * $dk, 1) . ' ' . $du : ((float)$r['mx'] > 0 ? fmt_big((float)$r['mx'] * $k) . ' ' . $unit : ((float)$r['dur'] > 0 && !(int)$r['tr'] ? fmt_duration((int)$r['dur']) : (int)$r['tr'] . ' reps')); ?>
     <a class="gb-row insprow" href="<?= e(url('workout/' . (int)$r['wid'])) ?>"><span class="grow"><?= e(date('M j', strtotime($r['d']))) ?><br><small class="muted"><?= (int)$r['sets'] ?> set<?= (int)$r['sets'] === 1 ? '' : 's' ?><?= (float)$r['dur'] > 0 ? ', ' . e(fmt_duration((int)$r['dur'])) : '' ?></small></span><b><?= e($line) ?></b></a>

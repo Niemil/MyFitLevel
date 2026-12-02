@@ -63,6 +63,7 @@ $routes = [
     '#^event$#'                    => 'event',
     '#^fitocracy-archive$#'        => 'fitoarchive',
     '#^u/([A-Za-z0-9_]{3,20})$#'   => 'profile',
+    '#^lift/([A-Za-z0-9_]{3,20})/(\d+)$#' => 'lift',
     '#^me$#'                       => 'me',
     '#^members$#'                  => 'members',
     '#^groups$#'                   => 'groups',

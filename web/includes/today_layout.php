@@ -276,5 +276,6 @@ function today_graph_card(array $u, int $n = 1): void
     $s = today_settings($u);
     $choice = (string)($s[$n === 2 ? 'graph2' : 'graph'] ?? ($n === 2 ? 'steps' : 'volume'));
     [$title, $svg] = graph_build($u, $choice);
-    echo '<section class="card graphcard"><div class="sb-top"><b>' . e($title) . '</b><a class="small" href="' . e(url('insights')) . '">More graphs</a></div>' . $svg . '</section>';
+    $more = str_starts_with($choice, 'ex:') ? url('lift/' . $u['username'] . '/' . (int)substr($choice, 3)) : url('insights');
+    echo '<section class="card graphcard"><div class="sb-top"><b>' . e($title) . '</b><a class="small" href="' . e($more) . '">More graphs</a></div>' . $svg . '</section>';
 }

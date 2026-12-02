@@ -124,7 +124,7 @@ $back = 'u/' . $p['username'];
 
 <?php
 $vu = ($viewer['unit'] ?? 'kg') === 'lb' ? 'lb' : 'kg';
-$calDays = $byWeek = $lifts = [];
+$calDays = $byWeek = $topEx = [];
 if ($showWorkouts) {
     foreach (rows('SELECT DATE(performed_at) d, SUM(points) p FROM workouts WHERE user_id = ? AND performed_at >= ? GROUP BY d', [$pid, date('Y-m-d', strtotime('-365 days'))]) as $r) { $calDays[$r['d']] = (int)$r['p']; }
     $wk = [];
@@ -133,14 +133,7 @@ if ($showWorkouts) {
         $k = date('o-\\WW', strtotime($r['performed_at'])); if (isset($wk[$k])) { $wk[$k] += (int)$r['points']; }
     }
     foreach ($wk as $k => $v) { $byWeek[] = [$k, $v]; }
-    $topEx = rows("SELECT e.id, e.name FROM workout_sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.user_id = ? AND e.kind IN ('weight') AND s.is_warmup = 0 AND s.weight_kg > 0 GROUP BY e.id, e.name ORDER BY COUNT(DISTINCT s.workout_id) DESC LIMIT 6", [$pid]);
-    foreach ($topEx as $te) {
-        $pts = [];
-        foreach (rows('SELECT DATE(w.performed_at) d, MAX(s.weight_kg * (1 + s.reps / 30)) e FROM workout_sets s JOIN workouts w ON w.id = s.workout_id WHERE s.user_id = ? AND s.exercise_id = ? AND s.is_warmup = 0 AND s.weight_kg > 0 AND s.reps > 0 GROUP BY w.id, d ORDER BY w.performed_at DESC LIMIT 40', [$pid, $te['id']]) as $r) {
-            array_unshift($pts, [date('j M', strtotime($r['d'])), ($vu === 'lb' ? (float)$r['e'] * LB_PER_KG : (float)$r['e'])]);
-        }
-        $lifts[] = ['name' => $te['name'], 'pts' => $pts];
-    }
+    $topEx = rows("SELECT e.id, e.name, e.kind, COUNT(DISTINCT s.workout_id) c, MAX(w.performed_at) last_at FROM workout_sets s JOIN workouts w ON w.id = s.workout_id JOIN exercises e ON e.id = s.exercise_id WHERE s.user_id = ? AND s.is_warmup = 0 GROUP BY e.id, e.name, e.kind ORDER BY c DESC, last_at DESC LIMIT 12", [$pid]);
 }
 ?>
 <?php if ($showWorkouts): ?>
@@ -149,10 +142,9 @@ if ($showWorkouts) {
   <details class="fold" open><summary>Training calendar <small class="muted">last 12 months</small></summary><div class="calwrap"><?= chart_calendar($calDays) ?></div>
     <div class="calleg"><span>less</span><i class="c0"></i><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><span>more</span></div></details>
   <details class="fold"><summary>Points per week <small class="muted">last 26 weeks</small></summary><?= chart_bars($byWeek) ?></details>
-  <?php foreach ($lifts as $li): ?>
-  <details class="fold"><summary><?= e($li['name']) ?> <small class="muted">est. one-rep max (<?= $vu ?>)</small></summary><?= chart_line($li['pts'], ' ' . $vu) ?></details>
-  <?php endforeach; ?>
-  <?php if (!$lifts): ?><p class="muted small">Lift graphs appear here once you have logged weighted exercises.</p><?php endif; ?>
+  <?php if ($topEx): ?><details class="fold" open><summary>Exercise stats <small class="muted">tap one for graphs and records</small></summary>
+    <div class="lifttiles"><?php foreach ($topEx as $te): ?><a class="lifttile" href="<?= e(url('lift/' . $p['username'] . '/' . (int)$te['id'])) ?>"><b><?= e($te['name']) ?></b><span class="muted small"><?= (int)$te['c'] ?> session<?= (int)$te['c'] === 1 ? '' : 's' ?>, last <?= e(when_short((string)$te['last_at'])) ?></span></a><?php endforeach; ?></div></details>
+  <?php else: ?><p class="muted small">Exercise graphs appear here once there are logged workouts.</p><?php endif; ?>
 </div>
 <?php endif; ?>
 

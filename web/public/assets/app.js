@@ -116,3 +116,20 @@
     if (b && !window.confirm(b.getAttribute('data-confirm'))) e.preventDefault();
   });
 })();
+
+/* Mobile menu: a full sheet from under the header down to the bottom bar. */
+(function () {
+  var m = document.querySelector('details.menu');
+  if (!m) return;
+  function fit() {
+    var h = document.querySelector('header.top');
+    if (h) document.documentElement.style.setProperty('--hb', Math.max(0, Math.round(h.getBoundingClientRect().bottom)) + 'px');
+  }
+  m.addEventListener('toggle', function () {
+    document.body.classList.toggle('menuopen', m.open);
+    if (m.open) { fit(); var p = m.querySelector('.menu-pop'); if (p) p.scrollTop = 0; }
+  });
+  window.addEventListener('resize', function () { if (m.open) fit(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.open) m.open = false; });
+  document.addEventListener('click', function (e) { if (m.open && e.target.closest && e.target.closest('.menu-pop a')) { m.open = false; } });
+})();

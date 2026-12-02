@@ -1430,3 +1430,15 @@ html.nbm-lock{overflow:hidden}
 .lifttile:hover{border-color:var(--accent)}
 .prtag{background:#f5b942;color:#222;border-radius:4px;padding:0 4px;font-weight:700}
 @media (max-width:480px){.xc-sum{grid-template-columns:repeat(2,1fr)}}
+
+/* Mobile menu as a full sheet that ends at the bottom bar */
+@keyframes sheetup{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:700px){
+  .menu-pop{position:fixed;left:0;right:0;top:var(--hb,100px);bottom:0;width:auto;max-height:none;height:auto;border-radius:0;border:0;border-top:1px solid var(--line);
+    background:var(--bg);box-shadow:none;padding:12px 12px calc(118px + env(safe-area-inset-bottom));animation:sheetup .24s ease-out;overscroll-behavior:contain}
+  :root[data-theme=light] .menu-pop{background:var(--bg)}
+  body.menuopen{overflow:hidden}
+  body.menuopen .top,.top:has(details.menu[open]){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  body:has(details.menu[open]) .bottomnav{z-index:200}
+}
+@media (prefers-reduced-motion:reduce){.menu-pop{animation:none}}

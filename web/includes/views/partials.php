@@ -164,27 +164,38 @@ function layout_header(string $title, string $active = '', array $meta = []): vo
           <small>Steps updated <?= e(rel_time((string)$ms['updated_at'])) ?> · tap for sync status</small>
         </a>
         <?php endif; ?>
+        <form class="msearch" method="get" action="<?= e(url('search')) ?>"><input type="search" name="q" placeholder="Search the site" autocomplete="off" aria-label="Search the site"></form>
+        <div class="mgroup">Train</div>
         <div class="mgrid">
-          <a href="<?= e(url('u/' . $u['username'])) ?>" style="--c:#4dabf7"><?= icon('user') ?><span>Profile</span></a>
-          <a href="<?= e(url('messages')) ?>" style="--c:#63e6be"><?= icon('chat') ?><span>Messages</span></a>
-          <a href="<?= e(url('badges')) ?>" style="--c:#ffa94d"><?= icon('medal') ?><span>Achievements</span></a>
-          <a href="<?= e(url('goals')) ?>" style="--c:#ff6b6b"><?= icon('target') ?><span>Goals &amp; events</span></a>
-          <a href="<?= e(url('lists')) ?>" style="--c:#69db7c"><?= icon('clip') ?><span>My lists</span></a>
-          <a href="<?= e(url('boss')) ?>" style="--c:#ff922b"><?= icon('sword') ?><span>Weekly boss</span></a>
-          <a href="<?= e(url('shop')) ?>" style="--c:#fcc419"><?= icon('bag') ?><span>Shop &amp; gear</span></a>
-          <a href="<?= e(url('teams')) ?>" style="--c:#74c0fc"><?= icon('castle') ?><span>Teams</span></a>
-          <a href="<?= e(url('steps')) ?>" style="--c:#38d9a9"><?= icon('shoe') ?><span>Steps</span></a>
-          <a href="<?= e(url('history')) ?>" style="--c:#ffd43b"><?= icon('coin') ?><span>Points &amp; coins</span></a>
-          <a href="<?= e(url('challenges')) ?>" style="--c:#da77f2"><?= icon('flag') ?><span>Challenges</span></a>
-          <a href="<?= e(url('members')) ?>" style="--c:#91a7ff"><?= icon('users') ?><span>Members</span></a>
-          <a href="<?= e(url('groups')) ?>" style="--c:#a9e34b"><?= icon('group') ?><span>Groups</span></a>
-          <a href="<?= e(url('gyms')) ?>" style="--c:#f06595"><?= icon('pin') ?><span>Gyms</span></a>
           <a href="<?= e(url('routines')) ?>" style="--c:#66d9e8"><?= icon('dumbbell') ?><span>Routines</span></a>
           <a href="<?= e(url('routines#schedule')) ?>" style="--c:#e599f7"><?= icon('cal') ?><span>Schedule</span></a>
+          <a href="<?= e(url('gyms')) ?>" style="--c:#f06595"><?= icon('pin') ?><span>Gyms</span></a>
+          <a href="<?= e(url('steps')) ?>" style="--c:#38d9a9"><?= icon('shoe') ?><span>Steps</span></a>
           <a href="<?= e(url('insights')) ?>" style="--c:#63e6be"><?= icon('chart') ?><span>Insights</span></a>
+        </div>
+        <div class="mgroup">Game</div>
+        <div class="mgrid">
+          <a href="<?= e(url('boss')) ?>" style="--c:#ff922b"><?= icon('sword') ?><span>Weekly boss</span></a>
+          <a href="<?= e(url('shop')) ?>" style="--c:#fcc419"><?= icon('bag') ?><span>Shop &amp; gear</span></a>
           <a href="<?= e(url('character')) ?>" style="--c:#62ccff"><?= icon('user') ?><span>Character</span></a>
           <a href="<?= e(url('boosts')) ?>" style="--c:#ffd35e"><?= icon('sparkle') ?><span>Boosts</span></a>
+          <a href="<?= e(url('challenges')) ?>" style="--c:#da77f2"><?= icon('flag') ?><span>Challenges</span></a>
+          <a href="<?= e(url('badges')) ?>" style="--c:#ffa94d"><?= icon('medal') ?><span>Achievements</span></a>
           <a href="<?= e(url('levels')) ?>" style="--c:#ff8787"><?= icon('chart') ?><span>Levels</span></a>
+        </div>
+        <div class="mgroup">Community</div>
+        <div class="mgrid">
+          <a href="<?= e(url('members')) ?>" style="--c:#91a7ff"><?= icon('users') ?><span>Members</span></a>
+          <a href="<?= e(url('groups')) ?>" style="--c:#a9e34b"><?= icon('group') ?><span>Groups</span></a>
+          <a href="<?= e(url('teams')) ?>" style="--c:#74c0fc"><?= icon('castle') ?><span>Teams</span></a>
+          <a href="<?= e(url('goals')) ?>" style="--c:#ff6b6b"><?= icon('target') ?><span>Goals &amp; events</span></a>
+          <a href="<?= e(url('messages')) ?>" style="--c:#63e6be"><?= icon('chat') ?><span>Messages</span></a>
+        </div>
+        <div class="mgroup">You</div>
+        <div class="mgrid">
+          <a href="<?= e(url('u/' . $u['username'])) ?>" style="--c:#4dabf7"><?= icon('user') ?><span>Profile</span></a>
+          <a href="<?= e(url('lists')) ?>" style="--c:#69db7c"><?= icon('clip') ?><span>My lists</span></a>
+          <a href="<?= e(url('history')) ?>" style="--c:#ffd43b"><?= icon('coin') ?><span>Points &amp; coins</span></a>
           <a href="<?= e(url('supporter')) ?>" style="--c:#ff7a8a"><?= icon('heart') ?><span>Supporter</span></a>
           <a href="<?= e(url('settings')) ?>" style="--c:#adb5bd"><?= icon('cog') ?><span>Settings</span></a>
         </div>

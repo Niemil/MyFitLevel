@@ -12,6 +12,8 @@
   // search
   var q=document.getElementById('shopq');if(!q)return;
   var n=document.getElementById('shopqn');
+  var pre=(location.search.match(/[?&]q=([^&]*)/)||[])[1];
+  if(pre){q.value=decodeURIComponent(pre.replace(/\+/g,' '));setTimeout(function(){q.dispatchEvent(new Event('input'));},0);}
   q.addEventListener('input',function(){
     var t=q.value.trim().toLowerCase(),shown=0;
     var cards=document.querySelectorAll('.card');

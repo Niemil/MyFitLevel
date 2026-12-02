@@ -69,6 +69,7 @@ $routes = [
     '#^quests$#'                   => 'quests',
     '#^boss(?:/state)?$#'          => 'boss',
     '#^shop$#'                     => 'shop',
+    '#^search$#'                   => 'search',
     '#^android$#'                  => 'android',
     '#^messages$#'                 => 'messages',
     '#^messages/([A-Za-z0-9_]{3,20})$#' => 'messages',

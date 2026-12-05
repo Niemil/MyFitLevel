@@ -317,3 +317,108 @@ function train_card(array $u): void
 </div>
 <?php
 }
+
+
+/**
+ * Rule-based "push me" suggestion for one exercise (free, no AI calls).
+ * Uses the exercise's own history, the user's goal and how long it was since they trained it.
+ * Returns null when there is nothing sensible to say. Weight is in the user's unit.
+ */
+function coach_suggest(array $u, int $exId, float $step): ?array
+{
+    $uid = (int)$u['id'];
+    $ex = row('SELECT id, kind FROM exercises WHERE id = ?', [$exId]);
+    if (!$ex || !in_array($ex['kind'], ['weight', 'bodyweight'], true)) {
+        return null;
+    }
+    $lb = ($u['unit'] ?? 'kg') === 'lb';
+    $f = $lb ? LB_PER_KG : 1.0;
+    $step = $step > 0 ? $step : ($lb ? 5.0 : 2.5);
+    $goal = (string)(val('SELECT goal FROM users WHERE id = ?', [$uid]) ?: 'muscle');
+    [$lo, $hi] = match ($goal) {
+        'strength' => [3, 6],
+        'endurance', 'fatloss', 'health' => [10, 15],
+        default => [6, 12],
+    };
+    if ($goal === 'muscle') {
+        $lo = 8;
+    }
+    $wids = rows('SELECT s.workout_id, MAX(w.performed_at) at FROM workout_sets s JOIN workouts w ON w.id = s.workout_id
+                  WHERE s.user_id = ? AND s.exercise_id = ? AND s.is_warmup = 0 GROUP BY s.workout_id ORDER BY at DESC LIMIT 6', [$uid, $exId]);
+    if (!$wids) {
+        return null;
+    }
+    $sessions = [];
+    foreach ($wids as $r) {
+        $sets = rows('SELECT weight_kg, reps FROM workout_sets WHERE user_id = ? AND exercise_id = ? AND workout_id = ? AND is_warmup = 0 AND reps > 0',
+            [$uid, $exId, (int)$r['workout_id']]);
+        if (!$sets) {
+            continue;
+        }
+        $top = null;
+        $e1 = 0.0;
+        foreach ($sets as $x) {
+            $w = $x['weight_kg'] !== null ? (float)$x['weight_kg'] * $f : 0.0;
+            $rp = (int)$x['reps'];
+            if (!$top || $w > $top['w'] || ($w == $top['w'] && $rp > $top['r'])) {
+                $top = ['w' => $w, 'r' => $rp];
+            }
+            $e1 = max($e1, $w * (1 + min($rp, 12) / 30));
+        }
+        $sessions[] = ['days' => (int)round((strtotime(date('Y-m-d')) - strtotime(date('Y-m-d', strtotime((string)$r['at'])))) / 86400),
+            'w' => $top['w'], 'r' => $top['r'], 'n' => count($sets), 'e1' => $e1];
+    }
+    if (!$sessions) {
+        return null;
+    }
+    $L = $sessions[0];
+    $best = max(array_column($sessions, 'e1'));
+    $bw = $L['w'] <= 0;
+    $round = fn(float $v): float => round(round($v / $step) * $step, 2);
+    $w = $L['w'];
+    $r = $L['r'];
+    $why = '';
+    $days = $L['days'];
+
+    if ($days > 14) {
+        // Time off: do not push, ease back in.
+        if ($days <= 35) {
+            $why = 'It has been ' . ceil($days / 7) . ' weeks. Repeat last time, no rush.';
+        } elseif ($days <= 90) {
+            $w = $bw ? 0 : $round($w * 0.9);
+            $why = 'A while since you did this. Start a bit lighter and build back.';
+        } else {
+            $w = $bw ? 0 : $round($w * 0.8);
+            $r = max($r, $lo);
+            $why = 'Long break. Ease back in with a lighter weight.';
+        }
+    } else {
+        // Stuck? Same top weight and no better reps over the last three sessions.
+        $stuck = count($sessions) >= 3 && $sessions[0]['w'] == $sessions[1]['w'] && $sessions[1]['w'] == $sessions[2]['w']
+            && $sessions[0]['r'] <= $sessions[2]['r'] && !$bw;
+        if ($stuck) {
+            $w = $round($w * 0.9);
+            $r = $hi;
+            $why = 'Stuck for a few sessions. Drop 10% and rebuild, it usually breaks the plateau.';
+        } elseif ($r >= $hi) {
+            if ($bw) {
+                $r += 2;
+                $why = 'You hit the top of the range. Add reps.';
+            } else {
+                $w = $round($w + max($step, $w * 0.025));
+                $r = $lo;
+                $why = 'You reached the top of the rep range. Add weight.';
+            }
+        } elseif ($r < $lo) {
+            $r = $lo;
+            $why = 'Stay at this weight and aim for ' . $lo . ' reps.';
+        } else {
+            $r = min($hi, $r + ($hi - $r > 3 ? 2 : 1));
+            $why = 'Same weight, beat your reps.';
+        }
+    }
+    $est = $bw ? 0.0 : $w * (1 + min($r, 12) / 30);
+    $pr = $days <= 14 && $est > 0 && $est > $best * 1.001;
+    return ['ok' => true, 'w' => $bw ? '' : (string)$w, 'r' => $r, 'n' => max(1, min(6, $L['n'])), 'why' => $why, 'pr' => $pr,
+        'last' => ['w' => $L['w'], 'r' => $L['r'], 'days' => $days]];
+}

@@ -38,6 +38,7 @@ $routes = [
     '#^log/routine$#'              => 'routine',
     '#^guide/(\d+)$#'              => 'guide',
     '#^exhistory/(\d+)$#'          => 'exhistory',
+    '#^coachsuggest/(\d+)$#'       => 'coachsuggest',
     '#^workout/(\d+)$#'            => 'workout',
     '#^img/([a-f0-9]{24})(?:/(t))?$#' => 'img',
     '#^verify/([a-f0-9]{32})$#'    => 'verify',

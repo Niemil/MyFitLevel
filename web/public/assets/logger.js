@@ -238,6 +238,40 @@
     return 'Last time: ' + (s0.t ? Math.round(num(s0.t) / 60 * 10) / 10 + ' min' : '') + (s0.d ? ' · ' + s0.d + ' km' : '');
   }
 
+  /* ---------- coach suggestion (only when the member switched the coach on) ---------- */
+  var coachCache = {};
+  function coachLine(it, ex) {
+    var box = el('div', { class: 'coachline', hidden: 'hidden' });
+    var step = stepFor(ex);
+    var key = ex.id + ':' + step;
+    function paint(j) {
+      if (!j || !j.ok) return;
+      box.innerHTML = '';
+      var u = IS_LB ? ' lb' : ' kg';
+      var txt = (j.w !== '' ? show(j.w) + u + ' × ' : '') + j.r + (j.n > 1 ? ' · ' + j.n + ' sets' : '');
+      box.appendChild(el('div', { class: 'cl-main' }, [el('b', { text: 'Coach: ' }), document.createTextNode(txt + (j.pr ? '  (would be a new best)' : ''))]));
+      box.appendChild(el('div', { class: 'small muted', text: j.why }));
+      var use = el('button', { type: 'button', class: 'chip', text: 'Use' });
+      use.addEventListener('click', function () {
+        var todo = it.sets.filter(function (x) { return !x.wu && !x.k; });
+        if (!todo.length) { it.sets.push({ w: '', r: '', t: '', d: '', wu: 0, k: 0 }); todo = [it.sets[it.sets.length - 1]]; }
+        todo.forEach(function (x) { if (j.w !== '') x.w = String(j.w); x.r = String(j.r); });
+        persist(); render();
+      });
+      box.appendChild(use);
+      box.hidden = false;
+    }
+    if (coachCache[key]) paint(coachCache[key]);
+    else if (coachCache[key] === undefined) {
+      coachCache[key] = null;
+      fetch(D.coachUrl + ex.id + '?step=' + encodeURIComponent(step), { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { coachCache[key] = j; paint(j); })
+        .catch(function () {});
+    }
+    return box;
+  }
+
   function buildRow(it, ex, s, j, card) {
     var row = el('div', { class: 'setrow' + (s.k ? ' done' : '') + (s.wu ? ' wu' : '') });
     function refresh() { row.classList.toggle('done', !!s.k); tick.setAttribute('aria-pressed', s.k ? 'true' : 'false'); }
@@ -391,6 +425,7 @@
         el('span', { text: isStrength(ex) ? 'REPS' : (ex.kind === 'cardio' ? 'KM' : '') }),
         el('span', { text: 'DONE' }), el('span')
       ]);
+      if (D.coachUrl && isStrength(ex)) card.appendChild(coachLine(it, ex));
       card.appendChild(cols);
       it.sets.forEach(function (s, j) { card.appendChild(buildRow(it, ex, s, j, card)); });
 

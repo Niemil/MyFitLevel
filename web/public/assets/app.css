@@ -1558,3 +1558,7 @@ html.nbm-lock{overflow:hidden}
 .sslink.on{color:var(--accent);font-weight:700}
 .sstag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;border:1px solid var(--accent);color:var(--accent);font-size:.7rem;font-weight:700;vertical-align:middle}
 .ex.exss{border-left:3px solid var(--accent);padding-left:8px}
+
+.coachline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 12px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--soft,rgba(0,0,0,.04));border-radius:6px}
+.coachline .cl-main{flex:1 1 100%}
+.coachline .small{flex:1 1 auto}

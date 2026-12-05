@@ -585,7 +585,7 @@
       if (muscle && x.muscle !== muscle) return false;
       if (sub && (x.subs || []).indexOf(sub) === -1) return false;
       if (equip && !(equip === 'outdoor' ? x.equipment === 'outdoor' : x.equipment === equip)) return false;
-      var hay = (x.name + ' ' + x.equipment + ' ' + x.muscle).toLowerCase();
+      var hay = (x.name + ' ' + x.equipment + ' ' + x.muscle + ' ' + (x.subs || []).join(' ').replace('calves', 'calves calf')).toLowerCase();
       return tms.every(function (t) { return hay.indexOf(t) !== -1; });
     });
     // exercises you have done before first, then alphabetical

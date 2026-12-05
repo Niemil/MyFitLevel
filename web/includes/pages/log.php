@@ -199,17 +199,6 @@ $data = [
 
 layout_header('Track workout', 'log');
 ?>
-<?php if (!$editData && !empty($u['potion_remind']) && ($bag = game_potion_bag($uid))): ?>
-<section class="card potionnudge">
-  <b>Take a potion before you start?</b>
-  <p class="muted small" style="margin:.2rem 0 .6rem">The hours run from the moment you drink, so the best time is right now.</p>
-  <?php foreach (array_slice($bag, 0, 3) as $p): ?>
-    <form method="post" action="<?= e(url('shop')) ?>" class="pn-row"><?= csrf_field() ?><input type="hidden" name="do" value="drink"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><input type="hidden" name="back" value="log">
-      <span class="gi-ic"><?= e($p['icon']) ?></span><span><b><?= e($p['name']) ?></b> <small class="muted"><?= e(game_potion_text((string)$p['kind'], (int)$p['pct'], (int)$p['hours'])) ?></small></span>
-      <button class="btn small" type="submit">Drink</button></form>
-  <?php endforeach; ?>
-</section>
-<?php endif; ?>
 <div class="logtop">
   <h1 class="pagetitle"><?= $editData ? 'Edit workout' : 'Track a workout' ?></h1>
 <?php if (!$editData && ai_ready()): ?><p class="small" style="margin:0 0 .6rem"><a href="<?= e(url('plan')) ?>">Not sure what to train? Get 3 workout ideas</a></p><?php endif; ?>
@@ -242,6 +231,7 @@ layout_header('Track workout', 'log');
   <input type="hidden" name="duration" id="f_dur" value="0">
   <?php if ($editData): ?><input type="hidden" name="edit_id" value="<?= (int)$editData['id'] ?>"><?php endif; ?>
 
+  <?php if (!$editData) { echo potion_strip($uid); } ?>
   <div class="card startcard" id="startcard">
     <h2>When did you train?</h2>
     <button type="button" class="btn big wide" id="startnow">▶ Start workout now</button>
@@ -312,6 +302,7 @@ layout_header('Track workout', 'log');
       <div class="small muted" id="wphmsg" role="status"></div>
     </div>
 
+    <?php if (!$editData) { echo potion_strip($uid); } ?>
     <div class="savebar">
       <div class="estbox"><b id="estpts">0</b> points <small class="muted">estimated</small></div>
       <button class="btn big" type="submit" id="savebtn"><?= $editData ? 'Save changes' : 'Finish workout' ?></button>
@@ -360,4 +351,4 @@ layout_header('Track workout', 'log');
   </div>
 </dialog>
 <script type="application/json" id="fit-data"><?= json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
-<?php layout_footer('log', ['body.js', 'search-terms.js', 'logger.js']); ?>
+<?php layout_footer('log', ['body.js', 'search-terms.js', 'logger.js', 'potionbar.js']); ?>

@@ -1520,3 +1520,21 @@ html.nbm-lock{overflow:hidden}
 @media (min-width:701px){
   .menu-pop{left:auto;right:12px;transform:none;width:min(860px,calc(100vw - 24px))}
 }
+
+/* Potion bar on the Track page */
+.potionbar{padding:12px 14px;border:1px solid rgba(255,213,74,.35)}
+.pb-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.pb-act{color:var(--muted)}
+.pb-list{display:grid;gap:8px}
+.pb-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;cursor:pointer}
+.pb-item:disabled{opacity:.5}
+.pb-ic{font-size:1.6rem;line-height:1}.pb-tx{flex:1;min-width:0;display:flex;flex-direction:column}.pb-tx small{color:var(--muted)}
+.pb-go{flex:none;font-weight:700;color:var(--accent)}
+.pb-note{margin:.5rem 0 0}.pb-msg{margin:.4rem 0 0;min-height:1em}.pb-ok{color:var(--ok,#3ecf8e)}.pb-err{color:var(--danger,#ff5d73)}
+
+.potionbar>summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer}
+.potionbar>summary::-webkit-details-marker{display:none}
+.potionbar>summary .pb-count{color:var(--muted);margin-right:auto;margin-left:.2rem}
+.potionbar[open]>summary{margin-bottom:8px}
+.potionbar>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-left:6px;flex:none;align-self:center}
+.potionbar[open]>summary::after{transform:rotate(-135deg)}

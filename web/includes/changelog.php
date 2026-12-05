@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.4','2026-12-05','Potions on the Track page',['A compact Potions line is always on the Track page, before you start, during the workout and just above Finish workout. It shows what is running and the potions you can drink.','Drinking is one tap and does not reload the page, so your workout stays as it is. Boosts count when you finish, so you can drink any time before that.','The old reminder setting is gone since the potions are always visible now.'],'new'],
     ['3.99.3','2026-12-02','Desktop menu under the menu button',['On computers the wide menu panel is attached to the right edge, right under the menu button.'],'improve'],
     ['3.99.2','2026-12-02','Centered desktop menu',['On computers the menu is a wide, centered panel under the top bar that always fits the screen.'],'improve'],
     ['3.99.1','2026-12-02','Wider menu on desktop',['On computers and tablets the menu is now a wide panel with five tiles per row instead of a narrow strip.'],'improve'],

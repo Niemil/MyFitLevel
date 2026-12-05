@@ -199,8 +199,6 @@ layout_header('Settings');
     <label class="check"><input type="radio" name="avatar_mode" value="hero" <?= ($u['avatar_mode'] ?? 'photo') === 'hero' ? 'checked' : '' ?>> My hero (dressed in your gear)</label>
     <p class="muted small" style="margin:12px 0 4px">Workouts in the feed</p>
     <label class="check"><input type="checkbox" name="rewards_inline" value="1" <?= !empty($u['rewards_inline']) ? 'checked' : '' ?>> Show achievements, quests and boss hits inside the workout card (instead of as lines under it)</label>
-    <p class="muted small" id="potions" style="margin:12px 0 4px">Potions</p>
-    <label class="check"><input type="checkbox" name="potion_remind" value="1" <?= !empty($u['potion_remind']) ? 'checked' : '' ?>> When I start a workout, remind me to drink a potion if I have one in my bag</label>
     <p class="muted small" style="margin:12px 0 4px">Icons next to my name</p>
     <label class="check"><input type="checkbox" name="show[]" value="team" <?= !in_array('team', $hidNow, true) ? 'checked' : '' ?>> Team badge</label>
     <label class="check"><input type="checkbox" name="show[]" value="title" <?= !in_array('title', $hidNow, true) ? 'checked' : '' ?>> Trophy for a season title</label>

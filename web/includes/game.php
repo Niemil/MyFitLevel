@@ -944,6 +944,46 @@ function game_potion_bag(int $uid): array
     return rows('SELECT id, kind, pct, hours, name, icon, source FROM game_potions WHERE user_id = ? ORDER BY id ASC LIMIT 40', [$uid]);
 }
 
+/** Time left as "3h 10m" / "25m". */
+function potion_left(string $until): string
+{
+    $m = max(0, intdiv(strtotime($until) - time(), 60));
+    return $m >= 60 ? intdiv($m, 60) . 'h ' . ($m % 60) . 'm' : $m . 'm';
+}
+
+/** Compact potion bar for the Track page: what is running now and what can be drunk. Drinking is done by potionbar.js. */
+function potion_strip(int $uid): string
+{
+    $w = game_wallet($uid);
+    $bag = game_potion_bag($uid);
+    $act = [];
+    if (game_boost_active($w)) {
+        $act[] = '+' . (int)$w['boost_pct'] . '% damage, ' . potion_left((string)$w['boost_until']) . ' left';
+    }
+    if (game_coin_boost_active($w)) {
+        $act[] = '+' . (int)$w['coin_boost_pct'] . '% coins, ' . potion_left((string)$w['coin_boost_until']) . ' left';
+    }
+    if (!$bag && !$act) {
+        return '';
+    }
+    $n = count($bag);
+    $h = '<details class="card potionbar" data-url="' . e(url('shop')) . '" data-csrf="' . e(csrf_token()) . '"><summary><b>Potions</b> <span class="pb-count small">' . ($n ? $n . ' in bag' : 'none in bag') . '</span>';
+    $h .= '<span class="pb-act small">' . ($act ? e('Running: ' . implode(' · ', $act)) : 'None running') . '</span></summary>';
+    if ($bag) {
+        $h .= '<div class="pb-list">';
+        foreach (array_slice($bag, 0, 6) as $p) {
+            $h .= '<button type="button" class="pb-item" data-id="' . (int)$p['id'] . '"><span class="pb-ic">' . e($p['icon']) . '</span><span class="pb-tx"><b>' . e($p['name']) . '</b><small>'
+                . e(game_potion_text((string)$p['kind'], (int)$p['pct'], (int)$p['hours'])) . '</small></span><span class="pb-go">Drink</span></button>';
+        }
+        $h .= '</div>';
+        if ($n > 6) {
+            $h .= '<a class="small" href="' . e(url('shop')) . '">All ' . $n . ' potions</a>';
+        }
+        $h .= '<p class="pb-note small muted">Damage and coin boosts count when you finish the workout, so you can drink at any time before that.</p>';
+    }
+    return $h . '<p class="pb-msg small" role="status"></p></details>';
+}
+
 /** Starts a potion's effect. A stronger running potion keeps its strength and the time is added on top. */
 function game_potion_apply(int $uid, string $kind, int $pct, int $hours): void
 {

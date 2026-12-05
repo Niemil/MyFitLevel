@@ -347,9 +347,11 @@ function attach_workout_data(array $ws, int $viewerId): array
         $byW[$s['workout_id']][$s['exercise_id']]['kind'] = $s['kind'];
         $byW[$s['workout_id']][$s['exercise_id']]['sets'][] = $s;
     }
-    foreach (rows("SELECT workout_id, exercise_id, note FROM workout_ex_notes WHERE workout_id IN ($in)", $ids) as $nn) {
+    ss_ensure();
+    foreach (rows("SELECT workout_id, exercise_id, note, ss FROM workout_ex_notes WHERE workout_id IN ($in)", $ids) as $nn) {
         if (isset($byW[$nn['workout_id']][$nn['exercise_id']])) {
             $byW[$nn['workout_id']][$nn['exercise_id']]['note'] = $nn['note'];
+            $byW[$nn['workout_id']][$nn['exercise_id']]['ss'] = (int)$nn['ss'];
         }
     }
     $wimgs = workout_images($ids);
@@ -511,9 +513,9 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
   <p class="wvol"><b><?= e(pluralize($nSets, 'set')) ?></b> · <?= e($volTxt) ?></p>
   <?php endif; ?>
   <div class="exlist">
-  <?php foreach ($w['exercises'] as $ex): ?>
-    <div class="ex">
-      <div class="exname"><?= e($ex['name']) ?>
+  <?php $prevSs = false; foreach ($w['exercises'] as $ex): $inSs = $prevSs || !empty($ex['ss']); $prevSs = !empty($ex['ss']); ?>
+    <div class="ex<?= $inSs ? ' exss' : '' ?>">
+      <div class="exname"><?= e($ex['name']) ?><?php if ($inSs): ?> <span class="sstag">Superset</span><?php endif; ?>
         <?php foreach ($ex['sets'] as $s) { if ($s['is_pr']) { echo '<span class="pr" title="Personal record">PR</span>'; break; } } ?>
       </div>
       <?php if (!empty($ex['note'])): ?><div class="exnote"><?= e($ex['note']) ?></div><?php endif; ?>

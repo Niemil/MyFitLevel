@@ -250,7 +250,7 @@
     } else { nb.disabled = true; }
 
     var tick = el('button', { type: 'button', class: 'tick', 'aria-label': 'Mark set done', 'aria-pressed': s.k ? 'true' : 'false', text: '✓' });
-    tick.addEventListener('click', function () { s.k = s.k ? 0 : 1; refresh(); buzz(); persist(); estimate(); });
+    tick.addEventListener('click', function () { s.k = s.k ? 0 : 1; refresh(); buzz(); persist(); estimate(); if (s.k && !s.wu) setTimeout(function () { ssAdvance(it); }, 250); });
 
     var rm = el('button', { type: 'button', class: 'xbtn', title: 'Remove set', 'aria-label': 'Remove set', text: '×' });
     rm.addEventListener('click', function () {
@@ -291,15 +291,44 @@
     return row;
   }
 
+  /* ---------- supersets: it.ss = 1 means "linked with the next exercise" ---------- */
+  function ssInfo() {
+    var out = [], g = -1, pos = 0;
+    items.forEach(function (it, i) {
+      var linkedPrev = i > 0 && items[i - 1].ss;
+      if (!linkedPrev) { g++; pos = 0; } else { pos++; }
+      out.push({ g: g, pos: pos, prev: !!linkedPrev, next: !!(it.ss && i < items.length - 1) });
+    });
+    out.forEach(function (o, i) { o.inGroup = o.prev || o.next; });
+    return out;
+  }
+  function ssAdvance(it) {
+    var info = ssInfo(), i = items.indexOf(it);
+    if (i < 0 || !info[i].inGroup) return;
+    var members = [];
+    items.forEach(function (x, k) { if (info[k].g === info[i].g) members.push(x); });
+    if (members.length < 2) return;
+    var at = members.indexOf(it);
+    for (var step = 1; step <= members.length; step++) {
+      var nx = members[(at + step) % members.length];
+      var card = wrap.querySelector('[data-ex="' + nx.id + '"]');
+      if (!card) continue;
+      var rows = card.querySelectorAll('.setrow:not(.done):not(.wu)');
+      if (rows.length) { try { rows[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} return; }
+    }
+  }
+
   function render() {
     wrap.innerHTML = '';
+    var SS = ssInfo();
     items.forEach(function (it) {
       var ex = byId[it.id];
       if (!ex) return;
       var rmEx = el('button', { type: 'button', class: 'xbtn', title: 'Remove exercise', 'aria-label': 'Remove exercise', text: '×' });
       rmEx.addEventListener('click', function () {
         if (it.sets.some(function (s) { return s.k; }) && !window.confirm('Remove ' + ex.name + ' and its ticked sets?')) return;
-        items.splice(items.indexOf(it), 1); persist(); render();
+        var ri = items.indexOf(it); if (ri > 0) items[ri - 1].ss = 0;
+        items.splice(ri, 1); persist(); render();
       });
       var hint = lastHint(ex);
       var infoBtn = el('button', { type: 'button', class: 'xbtn infobtn', title: 'How to do this exercise', 'aria-label': 'How to do ' + ex.name, text: 'ⓘ' });
@@ -310,8 +339,8 @@
       var dnB = el('button', { type: 'button', class: 'xbtn', title: 'Move down', 'aria-label': 'Move down', text: '↓' });
       if (idx === 0) upB.disabled = true;
       if (idx === items.length - 1) dnB.disabled = true;
-      upB.addEventListener('click', function () { var i = items.indexOf(it); if (i > 0) { items.splice(i - 1, 0, items.splice(i, 1)[0]); persist(); render(); } });
-      dnB.addEventListener('click', function () { var i = items.indexOf(it); if (i < items.length - 1) { items.splice(i + 1, 0, items.splice(i, 1)[0]); persist(); render(); } });
+      upB.addEventListener('click', function () { var i = items.indexOf(it); if (i > 0) { items.splice(i - 1, 0, items.splice(i, 1)[0]); if (items[i - 2]) items[i - 2].ss = 0; items[i - 1].ss = 0; items[i].ss = 0; persist(); render(); } });
+      dnB.addEventListener('click', function () { var i = items.indexOf(it); if (i < items.length - 1) { items.splice(i + 1, 0, items.splice(i, 1)[0]); if (items[i - 1]) items[i - 1].ss = 0; items[i].ss = 0; items[i + 1].ss = 0; persist(); render(); } });
       var noteBtn = el('button', { type: 'button', class: 'xbtn notebtn' + (it.note ? ' has' : ''), title: 'Note for this exercise', 'aria-label': 'Note', text: '📝' });
       var notePanel = el('div', { class: 'exnotebox', hidden: 'hidden' });
       var noteIn = el('textarea', { rows: '2', maxlength: '500', placeholder: 'Note for this exercise (form cues, how it felt…)' });
@@ -321,11 +350,11 @@
       if (it.note) notePanel.hidden = false;
       noteBtn.addEventListener('click', function () { notePanel.hidden = !notePanel.hidden; if (!notePanel.hidden) noteIn.focus(); });
       var head = el('div', { class: 'exhead' }, [
-        el('span', { class: 'exletter', text: String.fromCharCode(65 + (idx % 26)) }),
+        el('span', { class: 'exletter', text: String.fromCharCode(65 + (SS[idx].g % 26)) + (SS[idx].inGroup ? String(SS[idx].pos + 1) : '') }),
         el('div', { class: 'grow' }, [el('b', { text: ex.name }), el('small', { text: ex.muscle + (ex.equipment ? ' · ' + ex.equipment : '') }), hint ? el('button', { type: 'button', class: 'hint histbtn', title: 'See your earlier sessions of this exercise', text: hint + '  ·  History' }) : null]),
         el('div', { class: 'exbtns' }, [upB, dnB, noteBtn, isStrength(ex) && ex.kind === 'weight' ? stepBtn : null, infoBtn, rmEx])
       ]);
-      var card = el('div', { class: 'exercard' + (it.fresh ? ' enter' : ''), 'data-ex': String(ex.id) }, [head, notePanel]);
+      var card = el('div', { class: 'exercard' + (it.fresh ? ' enter' : '') + (SS[idx].inGroup ? ' ssin' + (SS[idx].prev ? '' : ' ssfirst') + (SS[idx].next ? '' : ' sslast') : ''), 'data-ex': String(ex.id) }, [head, notePanel]);
       var hb = head.querySelector('.histbtn'); if (hb) hb.addEventListener('click', function () { openHistory(ex); });
       var panel = el('div', { class: 'steppanel', hidden: 'hidden' });
       stepBtn.addEventListener('click', function () {
@@ -401,6 +430,11 @@
         actions.appendChild(wu);
       }
       card.appendChild(actions);
+      if (idx < items.length - 1) {
+        var ssb = el('button', { type: 'button', class: 'sslink' + (it.ss ? ' on' : ''), text: it.ss ? 'Superset with the next exercise (tap to unlink)' : 'Superset with the next exercise' });
+        ssb.addEventListener('click', function () { it.ss = it.ss ? 0 : 1; persist(); render(); });
+        card.appendChild(ssb);
+      }
       wrap.appendChild(card);
     });
     syncRoutineBox();
@@ -711,6 +745,7 @@
       return {
         id: parseInt(it.id, 10),
         note: it.note ? String(it.note) : '',
+        ss: it.ss ? 1 : 0,
         sets: (it.sets || []).map(function (s) {
           return { w: s.w === undefined ? '' : String(s.w), r: s.r === undefined ? '' : String(s.r), t: s.t === undefined ? '' : String(s.t), d: s.d === undefined ? '' : String(s.d), wu: s.wu ? 1 : 0, k: s.k ? 1 : 0 };
         })
@@ -764,6 +799,7 @@
     items.forEach(function (it, i) {
       hidden.appendChild(el('input', { type: 'hidden', name: 'ex[' + i + '][id]', value: String(it.id) }));
       hidden.appendChild(el('input', { type: 'hidden', name: 'ex[' + i + '][note]', value: it.note || '' }));
+      hidden.appendChild(el('input', { type: 'hidden', name: 'ex[' + i + '][ss]', value: it.ss && i < items.length - 1 ? '1' : '0' }));
       it.sets.forEach(function (s, j) {
         var pre = 'ex[' + i + '][sets][' + j + ']';
         ['w', 'r', 't', 'd'].forEach(function (k) { hidden.appendChild(el('input', { type: 'hidden', name: pre + '[' + k + ']', value: s[k] === undefined ? '' : String(s[k]) })); });

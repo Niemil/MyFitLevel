@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.8', '2026-12-05', 'Supersets', ['Tap "Superset with the next exercise" under any exercise to link two or three exercises together.', 'Linked exercises get a shared bracket and labels like A1, A2, and after you tick a set the screen jumps to the next exercise in the group.', 'Supersets are saved with the workout and shown on it.'], 'new'],
     ['3.99.7','2026-12-05','Calf raises with dumbbells and plates, search by muscle',['New exercises: Dumbbell Calf Raise, Single-Leg Dumbbell Calf Raise, Seated Dumbbell Calf Raise, Barbell Calf Raise, Plate Calf Raise and a plain Calf Raise with bodyweight.','Search in the logger now also finds exercises by the muscle they work: calves, lats, traps, hamstrings, glutes and so on.'],'new'],
     ['3.99.6','2026-12-05','History popup in the logger',['Tap Last time under an exercise in the logger to see your last 10 sessions of it: date, how long ago, every set (warm-ups and PRs marked) and estimated 1RM, with a link to the full stats and graphs.'],'new'],
     ['3.99.5','2026-12-05','Total boosts in the potion bar',['The potion bar on Track now shows your total damage multiplier and total coin bonus, with a breakdown (level, muscle balance, gear, potion, team, event). It updates as soon as you drink.','Potion strength does not add up: the strongest running potion counts, and every new potion adds its hours on top.'],'improve'],

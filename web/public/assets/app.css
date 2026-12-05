@@ -1550,3 +1550,11 @@ html.nbm-lock{overflow:hidden}
 .hchips{display:flex;flex-wrap:wrap;gap:6px}
 .hchip{padding:3px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:.85rem}
 .hchip.wu{opacity:.65}.hchip.pr{border-color:var(--accent);color:var(--accent);font-weight:700}
+
+.exercard.ssin{border-left:4px solid var(--accent);border-radius:0 18px 18px 0}
+.exercard.ssin:not(.ssfirst){margin-top:-6px;border-top-left-radius:0;border-top-right-radius:0}
+.exercard.ssin:not(.sslast){border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
+.sslink{display:block;width:100%;margin:0;padding:10px 12px;background:none;border:0;border-top:1px dashed var(--line);color:var(--muted);font:inherit;font-size:.85rem;text-align:center;cursor:pointer}
+.sslink.on{color:var(--accent);font-weight:700}
+.sstag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;border:1px solid var(--accent);color:var(--accent);font-size:.7rem;font-weight:700;vertical-align:middle}
+.ex.exss{border-left:3px solid var(--accent);padding-left:8px}

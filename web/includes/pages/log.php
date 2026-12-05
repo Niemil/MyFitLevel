@@ -131,10 +131,13 @@ if (isset($_GET['edit'])) {
                 'wu' => (int)$s['is_warmup'], 'k' => 1,
             ];
         }
-        $notesBy = array_column(rows('SELECT exercise_id, note FROM workout_ex_notes WHERE workout_id = ?', [$ew['id']]), 'note', 'exercise_id');
+        ss_ensure();
+        $nrows = rows('SELECT exercise_id, note, ss FROM workout_ex_notes WHERE workout_id = ?', [$ew['id']]);
+        $notesBy = array_column($nrows, 'note', 'exercise_id');
+        $ssBy = array_column($nrows, 'ss', 'exercise_id');
         $its = [];
         foreach ($byEx as $exId => $sets) {
-            $its[] = ['id' => (int)$exId, 'sets' => $sets, 'note' => (string)($notesBy[$exId] ?? '')];
+            $its[] = ['id' => (int)$exId, 'sets' => $sets, 'note' => (string)($notesBy[$exId] ?? ''), 'ss' => (int)($ssBy[$exId] ?? 0)];
         }
         $editData = ['id' => (int)$ew['id'], 'title' => (string)$ew['title'], 'notes' => (string)$ew['notes'],
             'when' => date('Y-m-d\TH:i', strtotime($ew['performed_at'])), 'gym' => (string)(int)$ew['gym_id'], 'items' => $its, 'images' => workout_images([(int)$ew['id']])[(int)$ew['id']] ?? [], 'started' => 1, 'began' => 0, 'ts' => 0];

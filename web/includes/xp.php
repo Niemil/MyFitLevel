@@ -584,7 +584,7 @@ function save_workout(array $user, array $input): array
             }
         }
         if ($sets) {
-            $exercises[] = ['ex' => $ex, 'sets' => array_slice($sets, 0, 40), 'note' => clean_text((string)($exIn['note'] ?? ''), 500)];
+            $exercises[] = ['ex' => $ex, 'sets' => array_slice($sets, 0, 40), 'note' => clean_text((string)($exIn['note'] ?? ''), 500), 'ss' => !empty($exIn['ss']) ? 1 : 0];
         }
         if (count($exercises) >= 30) {
             break;
@@ -618,9 +618,11 @@ function save_workout(array $user, array $input): array
               [$uid, $whenStr, $title ?: null, $notes ?: null, ($user['unit'] ?? 'kg') === 'lb' ? 'lb' : 'kg', now(), $gymId ?: null, $dur]);
             $wid = (int)$pdo->lastInsertId();
         }
-        foreach ($exercises as $exN) {
-            if ($exN['note'] !== '') {
-                q('INSERT INTO workout_ex_notes (workout_id, exercise_id, note) VALUES (?,?,?)', [$wid, $exN['ex']['id'], $exN['note']]);
+        ss_ensure();
+        foreach ($exercises as $i => $exN) {
+            $ss = !empty($exN['ss']) && $i < count($exercises) - 1 ? 1 : 0;
+            if ($exN['note'] !== '' || $ss) {
+                q('INSERT INTO workout_ex_notes (workout_id, exercise_id, note, ss) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE note = VALUES(note), ss = VALUES(ss)', [$wid, $exN['ex']['id'], $exN['note'], $ss]);
             }
         }
         if (!$isEdit) {
@@ -729,6 +731,21 @@ function delete_workout(int $workoutId, int $uid): void
  * Last session per exercise for this user: [exercise_id => [sets...]] with values in the user's unit.
  * Used to pre-fill the logger ("same as last time").
  */
+/** Superset flag on saved exercise rows (added automatically). */
+function ss_ensure(): void
+{
+    static $done = false;
+    if ($done || setting('ss_ok1') === '1') {
+        $done = true;
+        return;
+    }
+    $done = true;
+    if (!row("SHOW COLUMNS FROM workout_ex_notes LIKE 'ss'")) {
+        q('ALTER TABLE workout_ex_notes ADD COLUMN ss TINYINT(1) NOT NULL DEFAULT 0');
+    }
+    set_setting('ss_ok1', '1');
+}
+
 function last_sessions(int $uid, string $unit, int $limit = 250): array
 {
     $latest = rows('SELECT exercise_id, MAX(workout_id) w FROM workout_sets WHERE user_id = ? GROUP BY exercise_id ORDER BY w DESC LIMIT ' . (int)$limit, [$uid]);

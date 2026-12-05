@@ -951,11 +951,10 @@ function potion_left(string $until): string
     return $m >= 60 ? intdiv($m, 60) . 'h ' . ($m % 60) . 'm' : $m . 'm';
 }
 
-/** Compact potion bar for the Track page: what is running now and what can be drunk. Drinking is done by potionbar.js. */
-function potion_strip(int $uid): string
+/** What is running and the total boosts, as [act text, totals HTML]. */
+function potion_state(int $uid): array
 {
     $w = game_wallet($uid);
-    $bag = game_potion_bag($uid);
     $act = [];
     if (game_boost_active($w)) {
         $act[] = '+' . (int)$w['boost_pct'] . '% damage, ' . potion_left((string)$w['boost_until']) . ' left';
@@ -963,12 +962,41 @@ function potion_strip(int $uid): string
     if (game_coin_boost_active($w)) {
         $act[] = '+' . (int)$w['coin_boost_pct'] . '% coins, ' . potion_left((string)$w['coin_boost_until']) . ' left';
     }
-    if (!$bag && !$act) {
+    $u = row('SELECT id, level FROM users WHERE id = ?', [$uid]) ?: ['id' => $uid, 'level' => 1];
+    $d = game_damage_for($u, 100);
+    $ev = game_event_bonus();
+    $dmgParts = ['Level x' . number_format($d['level_mult'], 2)];
+    foreach (['balance' => 'Muscle balance', 'gear' => 'Gear', 'boost' => 'Potion', 'team' => 'Team'] as $k => $lbl) {
+        if ($d[$k]) { $dmgParts[] = $lbl . ' +' . $d[$k] . '%'; }
+    }
+    if ($ev['dmg']) { $dmgParts[] = 'Event +' . $ev['dmg'] . '%'; }
+    $dmgTotal = $d['level_mult'] * (1 + $d['balance'] / 100) * (1 + $d['gear'] / 100) * (1 + $d['boost'] / 100) * (1 + $d['team'] / 100) * (1 + $ev['dmg'] / 100);
+    $gearC = game_gear($uid)['coin'];
+    $tmc = game_team_of($uid);
+    $teamC = $tmc ? game_team_bonus((int)$tmc['id'])['coin'] : 0;
+    $potC = game_coin_boost_active($w);
+    $coinParts = [];
+    foreach (['Gear' => $gearC, 'Team' => $teamC, 'Potion' => $potC, 'Event' => (int)$ev['coin']] as $lbl => $v) {
+        if ($v) { $coinParts[] = $lbl . ' +' . $v . '%'; }
+    }
+    $coinTotal = $gearC + $teamC + $potC + (int)$ev['coin'];
+    $tot = '<div><b>Damage x' . number_format($dmgTotal, 2) . '</b> <span class="muted">' . e(implode(', ', $dmgParts)) . '</span></div>'
+        . '<div><b>Coins +' . $coinTotal . '%</b> <span class="muted">' . e($coinParts ? implode(', ', $coinParts) : 'no bonuses yet') . '</span></div>';
+    return [$act ? 'Running: ' . implode(' · ', $act) : 'None running', $tot];
+}
+
+/** Compact potion bar for the Track page: what is running now and what can be drunk. Drinking is done by potionbar.js. */
+function potion_strip(int $uid): string
+{
+    $w = game_wallet($uid);
+    $bag = game_potion_bag($uid);
+    [$actTxt, $tot] = potion_state($uid);
+    if (!$bag && $actTxt === 'None running') {
         return '';
     }
     $n = count($bag);
     $h = '<details class="card potionbar" data-url="' . e(url('shop')) . '" data-csrf="' . e(csrf_token()) . '"><summary><b>Potions</b> <span class="pb-count small">' . ($n ? $n . ' in bag' : 'none in bag') . '</span>';
-    $h .= '<span class="pb-act small">' . ($act ? e('Running: ' . implode(' · ', $act)) : 'None running') . '</span></summary>';
+    $h .= '<span class="pb-act small">' . e($actTxt) . '</span></summary><div class="pb-tot small">' . $tot . '</div>';
     if ($bag) {
         $h .= '<div class="pb-list">';
         foreach (array_slice($bag, 0, 6) as $p) {
@@ -979,7 +1007,7 @@ function potion_strip(int $uid): string
         if ($n > 6) {
             $h .= '<a class="small" href="' . e(url('shop')) . '">All ' . $n . ' potions</a>';
         }
-        $h .= '<p class="pb-note small muted">Damage and coin boosts count when you finish the workout, so you can drink at any time before that.</p>';
+        $h .= '<p class="pb-note small muted">Boosts count when you finish the workout, so you can drink any time before that. Potion strength does not add up: the strongest one running counts, and each new potion adds its hours on top.</p>';
     }
     return $h . '<p class="pb-msg small" role="status"></p></details>';
 }

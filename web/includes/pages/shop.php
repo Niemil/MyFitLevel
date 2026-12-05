@@ -93,7 +93,8 @@ if (is_post()) {
     } elseif ($do === 'drink') {
         $m = game_potion_drink($uid, (int)($_POST['id'] ?? 0));
         if (!empty($_POST['ajax'])) {
-            json_out(['ok' => $m !== '', 'msg' => $m !== '' ? $m : 'That potion is not in your bag.']);
+            [$actTxt, $totHtml] = potion_state($uid);
+            json_out(['ok' => $m !== '', 'msg' => $m !== '' ? $m : 'That potion is not in your bag.', 'act' => $actTxt, 'tot' => $totHtml]);
         }
         flash($m !== '' ? $m : 'That potion is not in your bag.', $m !== '' ? 'ok' : 'err');
     } elseif ($do === 'boost' && isset($boosts[$key]) && !empty($_POST['keep'])) {

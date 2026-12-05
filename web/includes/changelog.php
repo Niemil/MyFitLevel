@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.6','2026-12-05','History popup in the logger',['Tap Last time under an exercise in the logger to see your last 10 sessions of it: date, how long ago, every set (warm-ups and PRs marked) and estimated 1RM, with a link to the full stats and graphs.'],'new'],
     ['3.99.5','2026-12-05','Total boosts in the potion bar',['The potion bar on Track now shows your total damage multiplier and total coin bonus, with a breakdown (level, muscle balance, gear, potion, team, event). It updates as soon as you drink.','Potion strength does not add up: the strongest running potion counts, and every new potion adds its hours on top.'],'improve'],
     ['3.99.4','2026-12-05','Potions on the Track page',['A compact Potions line is always on the Track page, before you start, during the workout and just above Finish workout. It shows what is running and the potions you can drink.','Drinking is one tap and does not reload the page, so your workout stays as it is. Boosts count when you finish, so you can drink any time before that.','The old reminder setting is gone since the potions are always visible now.'],'new'],
     ['3.99.3','2026-12-02','Desktop menu under the menu button',['On computers the wide menu panel is attached to the right edge, right under the menu button.'],'improve'],

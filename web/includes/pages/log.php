@@ -181,6 +181,7 @@ $data = [
     'favUrl' => url('log/fav'),
     'prefUrl' => url('log/pref'),
     'guideUrl' => url('guide/'),
+    'histUrl' => url('exhistory/'),
     'steps' => (object)$steps,
     'prefill' => $u['prefill'],
     'counts' => (object)$counts,
@@ -324,6 +325,14 @@ layout_header('Track workout', 'log');
     <div id="exresults" class="results"></div>
   </div>
 </div>
+
+<dialog id="hist" class="modal guide">
+  <h3 id="histtitle"></h3>
+  <p class="muted small" id="histsub"></p>
+  <div id="histlist" class="histlist"></div>
+  <p><a id="histpage" class="muted small" href="#">Full stats and graphs</a></p>
+  <div class="modalbtns"><button type="button" class="btn" id="histclose">Close</button></div>
+</dialog>
 
 <dialog id="guide" class="modal guide">
   <h3 id="guidetitle"></h3>

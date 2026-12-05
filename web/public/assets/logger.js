@@ -322,10 +322,11 @@
       noteBtn.addEventListener('click', function () { notePanel.hidden = !notePanel.hidden; if (!notePanel.hidden) noteIn.focus(); });
       var head = el('div', { class: 'exhead' }, [
         el('span', { class: 'exletter', text: String.fromCharCode(65 + (idx % 26)) }),
-        el('div', { class: 'grow' }, [el('b', { text: ex.name }), el('small', { text: ex.muscle + (ex.equipment ? ' · ' + ex.equipment : '') }), hint ? el('div', { class: 'hint', text: hint }) : null]),
+        el('div', { class: 'grow' }, [el('b', { text: ex.name }), el('small', { text: ex.muscle + (ex.equipment ? ' · ' + ex.equipment : '') }), hint ? el('button', { type: 'button', class: 'hint histbtn', title: 'See your earlier sessions of this exercise', text: hint + '  ·  History' }) : null]),
         el('div', { class: 'exbtns' }, [upB, dnB, noteBtn, isStrength(ex) && ex.kind === 'weight' ? stepBtn : null, infoBtn, rmEx])
       ]);
       var card = el('div', { class: 'exercard' + (it.fresh ? ' enter' : ''), 'data-ex': String(ex.id) }, [head, notePanel]);
+      var hb = head.querySelector('.histbtn'); if (hb) hb.addEventListener('click', function () { openHistory(ex); });
       var panel = el('div', { class: 'steppanel', hidden: 'hidden' });
       stepBtn.addEventListener('click', function () {
         if (!panel.hidden) { panel.hidden = true; return; }
@@ -425,6 +426,27 @@
       document.getElementById('guidepage').href = j.page;
     }).catch(function () { document.getElementById('guidemuscles').textContent = 'Could not load the guide. Check your connection.'; });
   }
+  var hd = document.getElementById('hist');
+  function openHistory(ex) {
+    document.getElementById('histtitle').textContent = ex.name;
+    var list = document.getElementById('histlist'); list.innerHTML = '';
+    var sub = document.getElementById('histsub'); sub.textContent = 'Loading…';
+    document.getElementById('histpage').href = '#';
+    try { hd.showModal(); } catch (e) { hd.setAttribute('open', ''); }
+    fetch(D.histUrl + ex.id, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw 0;
+      sub.textContent = j.sessions.length ? 'Your last ' + j.sessions.length + ' session' + (j.sessions.length > 1 ? 's' : '') + ' (' + j.unit + ')' : 'No earlier sessions yet.';
+      j.sessions.forEach(function (s) {
+        var chips = s.sets.map(function (x) { return el('span', { class: 'hchip' + (x.wu ? ' wu' : '') + (x.pr ? ' pr' : ''), text: (x.wu ? 'W ' : '') + x.t + (x.pr ? ' PR' : '') }); });
+        list.appendChild(el('div', { class: 'histrow' }, [
+          el('div', { class: 'histhead' }, [el('b', { text: s.date }), el('span', { class: 'muted small', text: s.ago + (s.e1rm ? ' · est. 1RM ' + s.e1rm : '') })]),
+          el('div', { class: 'hchips' }, chips)
+        ]));
+      });
+      document.getElementById('histpage').href = j.page;
+    }).catch(function () { sub.textContent = 'Could not load your history. Check your connection.'; });
+  }
+  document.getElementById('histclose').addEventListener('click', function () { try { hd.close(); } catch (e) { hd.removeAttribute('open'); } });
   document.getElementById('guideclose').addEventListener('click', function () { try { gd.close(); } catch (e) { gd.removeAttribute('open'); } });
   function blank() { return { w: '', r: '', t: '', d: '', wu: 0, k: 0 }; }
   function focusLast(id) {

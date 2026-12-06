@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.12', '2026-12-06', 'Members: sort and activity', ['Sort members by recent activity, points, level, newest or name.', 'See when each member was last active, when they joined and how many workouts they did in the last 30 days.', 'A summary at the top shows how many members were active today, this week and this month.'], 'new'],
     ['3.99.11', '2026-12-06', 'Finish button in the bottom bar', ['While you are logging a workout on your phone, the big centre button turns green and says Finish. The wide Finish bar over the page is gone.', 'The coach no longer calls a lighter deload set a new best.'], 'improve'],
     ['3.99.10', '2026-12-06', 'Clearer boosts, calmer logger', ['After a workout you now see exactly what boosted your boss damage and coins (potion, team, gear, event), and that points are never boosted.', 'The live points estimate in the logger is now off by default. Turn it on in Settings if you want it.'], 'improve'],
     ['3.99.9', '2026-12-05', 'Coach suggestions in the logger', ['If you switch the Coach on, each lift in the logger shows a suggestion: what weight and reps to try next, with a one-tap Use button.', 'It follows your goal (strength, muscle, endurance), nudges you to add reps then weight, and eases off after a break or a plateau.', 'Optional and off by default. Turn it on from the Coach page.'], 'new'],

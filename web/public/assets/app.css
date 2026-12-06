@@ -1567,3 +1567,9 @@ html.nbm-lock{overflow:hidden}
 
 @media(max-width:859px){body.logging .savebar{display:none}}
 .bottomnav a.fab.finish{background:linear-gradient(135deg,#22c55e,#16a34a)!important}
+
+.memstats{margin:6px 0 10px}.memstats b{color:var(--text)}
+.sortrow{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;font-size:.92rem}
+.sortrow a{color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+.sortrow a.on{color:var(--text);font-weight:700;border-bottom-color:var(--accent)}
+.pager{display:flex;gap:18px;justify-content:center;margin:14px 0}

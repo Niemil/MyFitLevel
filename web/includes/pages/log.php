@@ -309,7 +309,7 @@ layout_header('Track workout', 'log');
 
     <?php if (!$editData) { echo potion_strip($uid); } ?>
     <div class="savebar">
-      <div class="estbox"><b id="estpts">0</b> points <small class="muted">estimated</small></div>
+      <?php if (est_on($u)): ?><div class="estbox"><b id="estpts">0</b> points <small class="muted">estimated</small></div><?php endif; ?>
       <button class="btn big" type="submit" id="savebtn"><?= $editData ? 'Save changes' : 'Finish workout' ?></button>
     </div>
   </div>

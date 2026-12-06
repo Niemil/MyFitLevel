@@ -701,7 +701,9 @@ function save_workout(array $user, array $input): array
         $fresh = row('SELECT * FROM users WHERE id = ?', [$uid]) ?: $user;
         $gameLine = game_on_workout($fresh, (int)$wid, (int)$total);
         if ($gameLine !== '' && me() && (int)me()['id'] === $uid) {
-            flash($gameLine);
+            foreach (explode("\n", $gameLine) as $gl) {
+                flash($gl);
+            }
         }
     }
     webhook_fire($uid, (int)$wid, (int)$total, $awards, !empty($isEdit));
@@ -727,10 +729,18 @@ function delete_workout(int $workoutId, int $uid): void
 }
 
 
-/**
- * Last session per exercise for this user: [exercise_id => [sets...]] with values in the user's unit.
- * Used to pre-fill the logger ("same as last time").
- */
+/** Live points estimate in the logger: off unless the member switches it on in Settings. */
+function est_on(array $u): bool
+{
+    if (setting('est_ok1') !== '1') {
+        if (!row("SHOW COLUMNS FROM users LIKE 'show_est'")) {
+            q('ALTER TABLE users ADD COLUMN show_est TINYINT(1) NOT NULL DEFAULT 0');
+        }
+        set_setting('est_ok1', '1');
+    }
+    return (bool)val('SELECT show_est FROM users WHERE id = ?', [(int)$u['id']]);
+}
+
 /** Superset flag on saved exercise rows (added automatically). */
 function ss_ensure(): void
 {
@@ -746,6 +756,10 @@ function ss_ensure(): void
     set_setting('ss_ok1', '1');
 }
 
+/**
+ * Last session per exercise for this user: [exercise_id => [sets...]] with values in the user's unit.
+ * Used to pre-fill the logger ("same as last time").
+ */
 function last_sessions(int $uid, string $unit, int $limit = 250): array
 {
     $latest = rows('SELECT exercise_id, MAX(workout_id) w FROM workout_sets WHERE user_id = ? GROUP BY exercise_id ORDER BY w DESC LIMIT ' . (int)$limit, [$uid]);

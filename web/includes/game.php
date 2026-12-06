@@ -1638,6 +1638,22 @@ function game_on_workout(array $user, int $workoutId, int $points): string
         }
         $txt = '⚔️ ' . ($name ? 'You hit ' . $name . ' for ' . number_format($dmg) . ' damage' : 'Boss attack: ' . number_format($dmg) . ' damage')
              . ($coins ? ' · +' . $coins . ' coins 🪙' : '');
+        // What boosted it: potions, team and gear only change damage and coins, never your points.
+        $ev = game_event_bonus();
+        $dp = [];
+        foreach (['balance' => 'muscle balance', 'gear' => 'gear', 'boost' => 'potion', 'team' => 'team'] as $k => $lbl) {
+            if ($d[$k]) { $dp[] = $lbl . ' +' . $d[$k] . '%'; }
+        }
+        if ($ev['dmg']) { $dp[] = 'event +' . $ev['dmg'] . '%'; }
+        $cp = [];
+        if ($coins) {
+            foreach (['gear' => $gear['coin'] ?? 0, 'team' => $teamCoin ?? 0, 'potion' => game_coin_boost_active(game_wallet($uid)), 'event' => (int)$ev['coin']] as $lbl => $v) {
+                if ($v) { $cp[] = $lbl . ' +' . $v . '%'; }
+            }
+        }
+        if ($dp || $cp) {
+            $txt .= "\n" . 'Boosts: ' . ($dp ? 'damage ' . implode(', ', $dp) : 'none on damage') . ($cp ? ' · coins ' . implode(', ', $cp) : '') . '. Points are never boosted.';
+        }
         return $txt;
     } catch (Throwable $e) {
         error_log('game_on_workout: ' . $e->getMessage());

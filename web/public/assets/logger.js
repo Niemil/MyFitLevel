@@ -126,6 +126,7 @@
     return valid ? Math.max(1, Math.round(p)) : 0;
   }
   function estimate() {
+    if (!estEl) return;
     var t = 0;
     items.forEach(function (it) { var ex = byId[it.id]; it.sets.forEach(function (s) { t += setPoints(ex, s); }); });
     if (String(t) !== estEl.textContent) {

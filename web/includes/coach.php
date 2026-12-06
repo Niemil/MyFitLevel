@@ -418,7 +418,7 @@ function coach_suggest(array $u, int $exId, float $step): ?array
         }
     }
     $est = $bw ? 0.0 : $w * (1 + min($r, 12) / 30);
-    $pr = $days <= 14 && $est > 0 && $est > $best * 1.001;
+    $pr = $days <= 14 && empty($stuck) && $est > 0 && $est > $best * 1.001;
     return ['ok' => true, 'w' => $bw ? '' : (string)$w, 'r' => $r, 'n' => max(1, min(6, $L['n'])), 'why' => $why, 'pr' => $pr,
         'last' => ['w' => $L['w'], 'r' => $L['r'], 'days' => $days]];
 }

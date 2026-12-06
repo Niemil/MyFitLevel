@@ -73,7 +73,24 @@
   var timerHandle = null;
   function fmtTime(sec) { var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s); }
   function tick() { if (began && timerEl) timerEl.textContent = fmtTime(Math.max(0, Math.floor((Date.now() - began) / 1000))); }
+  /* While a new workout is running, the big centre button in the bottom bar turns into "Finish". */
+  var fab = document.querySelector('.bottomnav a.fab'), fabHtml = fab ? fab.innerHTML : '';
+  function fabMode() {
+    if (!fab || D.edit) return;
+    var on = !!started;
+    document.body.classList.toggle('logging', on);
+    fab.classList.toggle('finish', on);
+    fab.innerHTML = on ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Finish</span>' : fabHtml;
+  }
+  if (fab && !D.edit) {
+    fab.addEventListener('click', function (e) {
+      if (!document.body.classList.contains('logging')) return;
+      e.preventDefault();
+      document.getElementById('savebtn').click();
+    });
+  }
   function showPhase() {
+    fabMode();
     startCard.hidden = started; phase2.hidden = !started;
     var sw = document.getElementById('sesswhen');
     if (started) {

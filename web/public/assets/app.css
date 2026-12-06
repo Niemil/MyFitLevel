@@ -1564,3 +1564,6 @@ html.nbm-lock{overflow:hidden}
 .coachline .small{flex:1 1 auto}
 
 .savebar .btn:only-child{flex:1}
+
+@media(max-width:859px){body.logging .savebar{display:none}}
+.bottomnav a.fab.finish{background:linear-gradient(135deg,#22c55e,#16a34a)!important}

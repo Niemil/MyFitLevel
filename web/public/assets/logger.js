@@ -322,14 +322,19 @@
         set: function (v) { s.r = v; touched(); }, step: 1, min: 0, max: 500, mode: 'numeric', ph: '0', start: 1
       }));
     } else if (ex.kind === 'cardio') {
-      cells.push(stepper({
+      var minCell = stepper({
         label: 'minutes', get: function () { return s.t ? String(r2(num(s.t) / 60)) : ''; },
         set: function (v) { s.t = v === '' ? '' : String(Math.round(num(v) * 60)); touched(); }, step: 1, min: 0, max: 1440, mode: 'decimal', ph: 'min', start: 1
-      }));
-      cells.push(stepper({
-        label: 'kilometres', get: function () { return show(s.d); },
-        set: function (v) { s.d = v; touched(); }, step: 0.5, min: 0, max: 500, mode: 'decimal', ph: 'km'
-      }));
+      });
+      cells.push(minCell);
+      if (ex.dist_coef > 0) {
+        cells.push(stepper({
+          label: 'kilometres', get: function () { return show(s.d); },
+          set: function (v) { s.d = v; touched(); }, step: 0.5, min: 0, max: 500, mode: 'decimal', ph: 'km'
+        }));
+      } else {
+        minCell.classList.add('span2');
+      }
     } else {
       var one = stepper({
         label: 'seconds', get: function () { return show(s.t); },
@@ -440,7 +445,7 @@
       var cols = el('div', { class: 'setcols' }, [
         el('span', { text: 'SET' }),
         el('span', { text: isStrength(ex) ? (ex.kind === 'bodyweight' ? '+' + (IS_LB ? 'LB' : 'KG') : (IS_LB ? 'LB' : 'KG') + (ex.per_side === 1 ? '/HAND' : ex.per_side === 2 ? '/SIDE' : '')) : (ex.kind === 'cardio' ? 'MIN' : 'SECONDS') }),
-        el('span', { text: isStrength(ex) ? 'REPS' : (ex.kind === 'cardio' ? 'KM' : '') }),
+        el('span', { text: isStrength(ex) ? 'REPS' : (ex.kind === 'cardio' && ex.dist_coef > 0 ? 'KM' : '') }),
         el('span', { text: 'DONE' }), el('span')
       ]);
       if (D.coachUrl && isStrength(ex)) card.appendChild(coachLine(it, ex));

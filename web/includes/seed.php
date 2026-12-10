@@ -321,7 +321,7 @@ function exercise_seed(): array
         ['Snowboarding', 'cardio', 'outdoor', 'cardio', 1.20, 0, 0],
         ['Snowshoeing', 'cardio', 'outdoor', 'cardio', 1.40, 0, 4.00],
         ['Ski Touring', 'cardio', 'outdoor', 'cardio', 1.60, 0, 5.00],
-        ['Snow Shoveling', 'cardio', 'outdoor', 'cardio', 1.20, 0, 0],
+        ['Snow Shoveling', 'cardio', 'outdoor', 'cardio', 1.40, 0, 0],
         ['Roller Skating', 'cardio', 'outdoor', 'cardio', 1.20, 0, 3.00],
         ['Inline Skating', 'cardio', 'outdoor', 'cardio', 1.20, 0, 3.00],
         ['Skateboarding', 'cardio', 'outdoor', 'cardio', 1.00, 0, 0],

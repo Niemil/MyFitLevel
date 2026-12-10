@@ -260,6 +260,26 @@ if ($showWorkouts && preg_match('/^(\d+),(\d+)$/', (string)setting('ba:' . $pid,
 </div>
 <?php endif; ?>
 
+<?php
+$cardio = rows("SELECT e.name, COUNT(DISTINCT s.workout_id) sess, COALESCE(SUM(s.duration_sec),0) sec, COALESCE(SUM(s.distance_m),0) m
+    FROM workout_sets s JOIN workouts w ON w.id = s.workout_id JOIN exercises e ON e.id = s.exercise_id
+    WHERE s.user_id = ? AND e.kind = 'cardio' AND s.is_warmup = 0 AND w.performed_at >= ?
+    GROUP BY e.id, e.name HAVING sec > 0 OR m > 0 ORDER BY sec DESC, m DESC LIMIT 8", [$pid, date('Y-m-d H:i:s', time() - $heatDays * 86400)]);
+if ($showWorkouts && $cardio):
+    $cTot = array_sum(array_column($cardio, 'sec'));
+    $cKm = array_sum(array_column($cardio, 'm')) / 1000;
+    $cMax = max(1, (int)max(array_column($cardio, 'sec')));
+    $imp = ($p['unit'] ?? 'kg') === 'lb';
+?>
+<div class="card cardiocard">
+  <h3>Cardio · last <?= (int)$heatDays ?> days</h3>
+  <p class="muted small"><b><?= e(number_format($cTot / 3600, 1)) ?> h</b> total<?php if ($cKm > 0): ?> · <b><?= e(number_format($imp ? $cKm * 0.621371 : $cKm, 1)) ?> <?= $imp ? 'mi' : 'km' ?></b><?php endif; ?></p>
+  <?php foreach ($cardio as $c): ?>
+    <div class="crow"><span class="cn"><?= e($c['name']) ?></span><i style="width:<?= max(4, (int)round($c['sec'] / $cMax * 100)) ?>%"></i><span class="cv"><?= (int)round($c['sec'] / 60) ?> min<?php if ((int)$c['m'] > 0): ?> · <?= e(number_format($imp ? $c['m'] / 1609.34 : $c['m'] / 1000, 1)) ?> <?= $imp ? 'mi' : 'km' ?><?php endif; ?></span></div>
+  <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
 <div class="cols">
 <section class="main">
   <?php if ($isMe && !isset($before)) { post_composer($viewer, 'u/' . $p['username']); } ?>

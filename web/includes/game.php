@@ -2167,3 +2167,108 @@ function community_reward(int $uid, string $kind, int $ownerId, string $body = '
         game_coins_add($uid, 1, 'community', 'Thanks for giving props');
     }
 }
+
+
+/* ---------- Quick gear: best combination + saved loadouts ---------- */
+
+function game_loadout_ensure(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    if (setting('lo_ok1') === '1') {
+        return;
+    }
+    q("CREATE TABLE IF NOT EXISTS game_loadouts (
+        user_id INT UNSIGNED NOT NULL, n TINYINT UNSIGNED NOT NULL, name VARCHAR(24) NOT NULL, items TEXT NOT NULL,
+        PRIMARY KEY (user_id, n), CONSTRAINT fk_glo_u FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    set_setting('lo_ok1', '1');
+}
+
+/** Can this member put the item on right now? */
+function game_item_wearable(array $u, string $key, array $cat): bool
+{
+    return isset($cat[$key]) && !fa_locked_for($u, $key) && (int)$u['level'] >= game_item_req($key) && game_item_muscle_error((int)$u['id'], $key) === null;
+}
+
+/** Damage and coin bonus of a slot => item map, set bonuses included. */
+function game_slotmap_stats(array $map, array $cat): array
+{
+    $d = 0; $c = 0;
+    foreach ($map as $k) { $d += $cat[$k][3]; $c += $cat[$k][4]; }
+    foreach (game_set_defs() as $sid => $sd) {
+        $n = 0;
+        foreach ($map as $k) { if (strpos($k, 'set_' . $sid . '_') === 0) { $n++; } }
+        $b = $n >= 5 ? $sd['b5'] : ($n >= 3 ? $sd['b3'] : null);
+        if ($b) { $d += $b[0]; $c += $b[1]; }
+    }
+    return [$d, $c];
+}
+
+/** Best wearable combination from what the member owns. $mode: dmg | coin | both. Returns slot => item key. */
+function game_best_loadout(array $u, string $mode): array
+{
+    $uid = (int)$u['id'];
+    $cat = game_items();
+    $owned = array_column(rows('SELECT item FROM game_items WHERE user_id = ?', [$uid]), 'item');
+    $by = [];
+    foreach ($owned as $k) {
+        if (isset($cat[$k]) && ($cat[$k][3] > 0 || $cat[$k][4] > 0) && game_item_wearable($u, $k, $cat)) {
+            $by[$cat[$k][2]][] = $k;
+        }
+    }
+    $score = function (array $map) use ($cat, $mode): int {
+        [$d, $c] = game_slotmap_stats($map, $cat);
+        return $mode === 'dmg' ? $d * 1000 + $c : ($mode === 'coin' ? $c * 1000 + $d : ($d + $c) * 1000 + $d);
+    };
+    $greedy = function (array $fixed) use ($by, $cat, $score): array {
+        $map = $fixed;
+        foreach ($by as $slot => $keys) {
+            if (isset($map[$slot])) { continue; }
+            $bestK = null; $bestS = -1;
+            foreach ($keys as $k) {
+                $sc = $score($map + [$slot => $k]);
+                if ($sc > $bestS) { $bestS = $sc; $bestK = $k; }
+            }
+            if ($bestK !== null) { $map[$slot] = $bestK; }
+        }
+        return $map;
+    };
+    $best = $greedy([]);
+    $bestS = $score($best);
+    foreach (game_set_defs() as $sid => $sd) {
+        $pieces = [];
+        foreach ($by as $slot => $keys) {
+            foreach ($keys as $k) { if (strpos($k, 'set_' . $sid . '_') === 0) { $pieces[$slot] = $k; } }
+        }
+        $slots = array_keys($pieces);
+        $n = count($slots);
+        if ($n < 3) { continue; }
+        for ($mask = 1; $mask < (1 << $n); $mask++) {
+            $fixed = [];
+            for ($i = 0; $i < $n; $i++) { if ($mask & (1 << $i)) { $fixed[$slots[$i]] = $pieces[$slots[$i]]; } }
+            if (count($fixed) < 3) { continue; }
+            $m = $greedy($fixed);
+            $sc = $score($m);
+            if ($sc > $bestS) { $bestS = $sc; $best = $m; }
+        }
+    }
+    return $best;
+}
+
+/** Put a set of item keys on: clears the given slots first. $clear = every item key whose slot gets replaced. */
+function game_wear_keys(int $uid, array $keys, array $cat, bool $everything): void
+{
+    if ($everything) {
+        q('UPDATE game_items SET equipped = 0 WHERE user_id = ?', [$uid]);
+    } else {
+        $combat = array_keys(array_filter($cat, fn($i) => $i[3] > 0 || $i[4] > 0));
+        q('UPDATE game_items SET equipped = 0 WHERE user_id = ? AND item IN (' . in_clause($combat) . ')', array_merge([$uid], $combat));
+    }
+    if ($keys) {
+        q('UPDATE game_items SET equipped = 1 WHERE user_id = ? AND item IN (' . in_clause($keys) . ')', array_merge([$uid], array_values($keys)));
+    }
+}

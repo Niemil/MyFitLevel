@@ -1595,3 +1595,6 @@ html.nbm-lock{overflow:hidden}
 .wsp-nav i{width:16px;height:16px;border-radius:5px;background:var(--line)}
 .wsp-fab{width:44px;height:36px;margin-top:-14px;border-radius:10px;background:var(--accent);color:#fff;font-size:9px;font-weight:700;text-align:center;line-height:36px}
 .wsp.menu .wsp-fab{background:#16a34a}
+
+.qgrow{display:flex;flex-wrap:wrap;gap:12px 14px}.qgrow form{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.qlo{margin:8px 0}.qlo-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qlo-form input[type=text]{flex:1 1 140px;min-width:0}

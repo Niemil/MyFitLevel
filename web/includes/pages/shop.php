@@ -84,6 +84,30 @@ if (is_post()) {
         }
     } elseif ($do === 'unequip' && isset($cat[$key])) {
         q('UPDATE game_items SET equipped = 0 WHERE user_id = ? AND item = ?', [$uid, $key]);
+    } elseif ($do === 'best' && in_array($_POST['mode'] ?? '', ['dmg', 'coin', 'both'], true)) {
+        $map = game_best_loadout($u, (string)$_POST['mode']);
+        game_wear_keys($uid, array_values($map), $cat, false);
+        [$bd, $bc] = game_slotmap_stats($map, $cat);
+        flash('Best gear on: +' . $bd . '% damage, +' . $bc . '% coins.');
+    } elseif ($do === 'lo_save' && ($n = (int)($_POST['n'] ?? 0)) >= 1 && $n <= 3) {
+        game_loadout_ensure();
+        $items = array_column(rows('SELECT item FROM game_items WHERE user_id = ? AND equipped = 1', [$uid]), 'item');
+        $nm = clean_text((string)($_POST['name'] ?? ''), 24) ?: 'Loadout ' . $n;
+        q('REPLACE INTO game_loadouts (user_id, n, name, items) VALUES (?,?,?,?)', [$uid, $n, $nm, implode(',', $items)]);
+        flash('Saved what you are wearing as "' . $nm . '".');
+    } elseif ($do === 'lo_wear' && ($n = (int)($_POST['n'] ?? 0)) >= 1 && $n <= 3) {
+        game_loadout_ensure();
+        $lo = row('SELECT name, items FROM game_loadouts WHERE user_id = ? AND n = ?', [$uid, $n]);
+        if ($lo) {
+            $keys = array_values(array_filter(explode(',', (string)$lo['items']), fn($k) => game_item_wearable($u, $k, $cat)
+                && (int)val('SELECT COUNT(*) FROM game_items WHERE user_id = ? AND item = ?', [$uid, $k])));
+            game_wear_keys($uid, $keys, $cat, true);
+            flash('Now wearing "' . $lo['name'] . '".');
+        }
+    } elseif ($do === 'lo_del' && ($n = (int)($_POST['n'] ?? 0)) >= 1 && $n <= 3) {
+        game_loadout_ensure();
+        q('DELETE FROM game_loadouts WHERE user_id = ? AND n = ?', [$uid, $n]);
+        flash('Loadout removed.');
     } elseif ($do === 'chest') {
         $got = game_chest_claim($uid);
         flash($got ? '🎁 Chest opened: +' . $got . ' coins!' : 'Today\'s chest is already opened.', $got ? 'ok' : 'err');
@@ -219,6 +243,32 @@ $piece = function (string $k) use ($cat, $owned, $ownedBy, $wearing, $u, $w): vo
     <?php
 };
 ?>
+<?php
+game_loadout_ensure();
+$bestOpt = ['dmg' => 'Best for damage', 'coin' => 'Best for coins', 'both' => 'Best overall'];
+$los = array_column(rows('SELECT n, name, items FROM game_loadouts WHERE user_id = ?', [$uid]), null, 'n');
+?>
+<div class="card" id="quickgear">
+  <h3>Quick gear</h3>
+  <p class="muted small" style="margin-top:0">Wearing now: <b>+<?= (int)$gear['dmg'] ?>% damage</b>, <b>+<?= (int)$gear['coin'] ?>% coins</b>. Gear never changes your points, only boss damage and coins.</p>
+  <div class="qgrow">
+  <?php foreach ($bestOpt as $mk => $ml): $bm = game_best_loadout($u, $mk); [$bd, $bc] = game_slotmap_stats($bm, $cat); ?>
+    <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="best"><input type="hidden" name="mode" value="<?= e($mk) ?>">
+      <button class="btn small ghost" type="submit"><?= e($ml) ?></button><small class="muted">+<?= (int)$bd ?>% dmg · +<?= (int)$bc ?>% coins</small></form>
+  <?php endforeach; ?>
+  </div>
+  <p class="muted small" style="margin:14px 0 4px">Saved loadouts (gear and looks)</p>
+  <?php for ($n = 1; $n <= 3; $n++): $lo = $los[$n] ?? null; ?>
+    <div class="qlo">
+      <form method="post" class="qlo-form"><?= csrf_field() ?><input type="hidden" name="n" value="<?= $n ?>">
+        <input type="text" name="name" maxlength="24" value="<?= e($lo['name'] ?? '') ?>" placeholder="Loadout <?= $n ?> name">
+        <button class="btn small ghost" name="do" value="lo_save" type="submit"><?= $lo ? 'Overwrite' : 'Save current' ?></button>
+        <?php if ($lo): ?><button class="btn small" name="do" value="lo_wear" type="submit">Wear</button>
+        <button class="btn small ghost" name="do" value="lo_del" type="submit" aria-label="Delete loadout">Delete</button><?php endif; ?>
+      </form>
+    </div>
+  <?php endfor; ?>
+</div>
 <div class="card" id="equipment">
   <h3>Equipment <small class="muted">· tap an item for details</small></h3>
   <div class="eqgrid">

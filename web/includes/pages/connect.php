@@ -88,7 +88,7 @@ layout_header('Connect & automate', '');
     } ?>
 <div class="card prose"><h3>Last calls in and out</h3>
   <p class="muted small">The last 20 calls sent from here (OUT) or received (IN). Your key is never shown. Copy the box below if you need to send it to support.</p>
-  <textarea readonly rows="6" style="width:100%;font-family:monospace;font-size:.72rem" onclick="this.select()"><?= e($dump) ?></textarea>
+  <textarea readonly rows="6" style="width:100%;font-family:monospace;font-size:.72rem" data-select><?= e($dump) ?></textarea>
   <p><button type="button" class="btn ghost" data-copy="<?= e($dump) ?>">Copy log</button></p>
   <?php foreach ($wlog as $l): ?>
   <div class="small" style="margin:.5rem 0;word-break:break-all"><b class="<?= (int)$l['status'] >= 200 && (int)$l['status'] < 300 ? 'ok' : '' ?>"><?= (int)$l['status'] ?></b> <?= $l['method'] === 'IN' ? 'IN' : 'OUT' ?> <code><?= e($l['url']) ?></code> <span class="muted"><?= e($l['created_at']) ?></span><br><span class="muted"><?= e($l['response'] !== '' ? $l['response'] : '(no response)') ?></span></div>

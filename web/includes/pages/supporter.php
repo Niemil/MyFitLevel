@@ -43,7 +43,7 @@ layout_header('Supporter', 'today');
 <div class="card">
   <h3>Invite friends</h3>
   <p class="muted small" style="margin-top:0">Share your link. When someone joins through it you get <?= REF_SIGNUP_DAYS ?> supporter days. When their first <?= REF_SIGNUP_DAYS ?> days are over, and then every <?= REF_EXTEND_DAYS ?> days, you get <?= REF_EXTEND_DAYS ?> more as long as they are still training with us (at least one workout in the last week and a few in the last month). Days from invites never run more than <?= REF_MAX_AHEAD_DAYS ?> days ahead. The friend you invite gets a smaller welcome too: <?= REF_JOIN_DAYS ?> supporter days and <?= REF_JOIN_COINS ?> coins, and <?= REF_JOIN_EXTEND ?> more days each week they stay active, up to <?= REF_JOIN_MAX ?> days.</p>
-  <input readonly value="<?= e(site_url('register?ref=' . $u['username'])) ?>" onclick="this.select()">
+  <input readonly value="<?= e(site_url('register?ref=' . $u['username'])) ?>" data-select>
   <?php if ($mine): ?>
   <table class="tbl" style="margin-top:.8rem"><tr><th>Invited</th><th>Joined</th><th>Right now</th></tr>
   <?php foreach ($mine as $m): ?>

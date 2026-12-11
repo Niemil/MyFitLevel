@@ -287,7 +287,7 @@ layout_header('Settings');
 <div class="card">
   <h3>Invite friends</h3>
   <p class="muted small">Share your link. When someone joins you get 30 supporter days, and 15 more every time they are still active. You also earn <?= REFERRAL_CREDITS ?> credits when they log their first workout. <a href="<?= e(url('supporter')) ?>">How it works</a></p>
-  <input readonly value="<?= e(site_url('register?ref=' . $u['username'])) ?>" onclick="this.select()">
+  <input readonly value="<?= e(site_url('register?ref=' . $u['username'])) ?>" data-select>
   <p class="small">Joined through you: <b><?= (int)val('SELECT COUNT(*) FROM users WHERE referred_by = ?', [$uid]) ?></b> · Your credits: <b><?= (int)($u['credits'] ?? 0) ?></b></p>
 </div>
 

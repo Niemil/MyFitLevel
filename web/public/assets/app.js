@@ -112,6 +112,7 @@
     if (t && t.matches && t.matches('select[data-autosubmit]') && t.form) t.form.submit();
   });
   document.addEventListener('click', function (e) {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-select') && e.target.select) e.target.select();
     var b = e.target && e.target.closest ? e.target.closest('[data-confirm]') : null;
     if (b && !window.confirm(b.getAttribute('data-confirm'))) e.preventDefault();
   });

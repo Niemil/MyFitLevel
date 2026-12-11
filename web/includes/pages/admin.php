@@ -616,7 +616,7 @@ $byDay = rows('SELECT DATE(created_at) d, COUNT(*) n, SUM(kr) kr FROM ai_usage W
     <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="cron_token"><button class="btn" type="submit">Create cron link</button></form>
   <?php else: ?>
     <p class="small">Add a daily cron job in cPanel with this command:</p>
-    <input readonly onclick="this.select()" value="wget -q -O - <?= e(site_url('cron/' . $ct)) ?>">
+    <input readonly data-select value="wget -q -O - <?= e(site_url('cron/' . $ct)) ?>">
     <p class="muted small">Sends at most 25 per run to members inactive 14+ days (no login, workout or post), then never more often than every 60 days.</p>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="cron_token"><button class="btn ghost small" type="submit">New token</button></form>
   <?php endif; ?>
@@ -634,7 +634,7 @@ $byDay = rows('SELECT DATE(created_at) d, COUNT(*) n, SUM(kr) kr FROM ai_usage W
     <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="fito_token"><button class="btn" type="submit">Create token</button></form>
   <?php else: ?>
     <p class="muted small">Paste this ONE line in Pi Connect (the token is already filled in). It downloads the latest scripts, then searches, reads screenshots and uploads new finds every 10 minutes, all day if needed. Watch with <code>tail -f fito_run.log</code>. Stop with <code>pkill -f fito_run.py</code>. It is safe to start again later; finished work is remembered.</p>
-    <textarea readonly rows="4" style="width:100%;font-family:monospace;font-size:12px" onclick="this.select()"><?= e($cmd) ?></textarea>
+    <textarea readonly rows="4" style="width:100%;font-family:monospace;font-size:12px" data-select><?= e($cmd) ?></textarea>
     <form method="post" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="do" value="fito_token"><button class="btn small ghost" type="submit">New token (old one stops working)</button></form>
   <?php endif; ?>
   <?php $st = is_file($fitoDir . '/status.json') ? json_decode((string)file_get_contents($fitoDir . '/status.json'), true) : null;
@@ -650,7 +650,7 @@ $byDay = rows('SELECT DATE(created_at) d, COUNT(*) n, SUM(kr) kr FROM ai_usage W
   <?php $sh = (string)setting('fito_share', '', true); ?>
   <?php if ($sh): $link = site_url('fitocracy-archive') . '?k=' . $sh; ?>
     <p class="muted small">Anyone with this link can read and download everything collected (not personal data, nothing else on the site).</p>
-    <textarea readonly rows="2" style="width:100%;font-size:12px" onclick="this.select()"><?= e($link) ?></textarea>
+    <textarea readonly rows="2" style="width:100%;font-size:12px" data-select><?= e($link) ?></textarea>
     <form method="post" style="margin-top:8px;display:flex;gap:8px"><?= csrf_field() ?><input type="hidden" name="do" value="fito_share"><button class="btn small ghost" name="on" value="1">New link</button><button class="btn small ghost" name="on" value="0">Turn off</button></form>
   <?php else: ?>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="fito_share"><button class="btn small" name="on" value="1">Create share link</button></form>

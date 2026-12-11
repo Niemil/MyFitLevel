@@ -49,7 +49,7 @@ layout_header('Site log', '');
 <?php else: ?>
 <div class="card">
   <h3>Copy the latest 60 lines</h3>
-  <textarea readonly rows="8" style="width:100%;font-family:monospace;font-size:.72rem" onclick="this.select()"><?= e($dump) ?></textarea>
+  <textarea readonly rows="8" style="width:100%;font-family:monospace;font-size:.72rem" data-select><?= e($dump) ?></textarea>
   <p><button type="button" class="btn ghost" data-copy="<?= e($dump) ?>">Copy</button></p>
 </div>
 <div class="card">

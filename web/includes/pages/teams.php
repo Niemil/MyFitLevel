@@ -466,9 +466,9 @@ if ($viewId) {
         <form method="post" class="inl"><?= csrf_field() ?><input type="hidden" name="tid" value="<?= $tid ?>"><input type="hidden" name="uid" value="<?= $mid ?>">
           <?php if ($role === 'leader'): ?>
             <button class="btn ghost small" name="do" value="<?= $m['role'] === 'officer' ? 'demote' : 'promote' ?>"><?= $m['role'] === 'officer' ? 'Demote' : 'Make officer' ?></button>
-            <button class="btn ghost small" name="do" value="make_leader" onclick="return confirm('Hand over leadership?')">Make leader</button>
+            <button class="btn ghost small" name="do" value="make_leader" data-confirm="Hand over leadership?">Make leader</button>
           <?php endif; ?>
-          <?php if ($role === 'leader' || $m['role'] === 'member'): ?><button class="btn ghost small" name="do" value="kick" onclick="return confirm('Remove this member?')">Remove</button><?php endif; ?>
+          <?php if ($role === 'leader' || $m['role'] === 'member'): ?><button class="btn ghost small" name="do" value="kick" data-confirm="Remove this member?">Remove</button><?php endif; ?>
         </form>
       <?php endif; ?>
     </div>
@@ -501,12 +501,12 @@ if ($viewId) {
     <label>Who may spend the vault <select name="who"><option value="officer" <?= ($team['vault_who'] ?? 'officer') === 'officer' ? 'selected' : '' ?>>Leader and officers</option><option value="leader" <?= ($team['vault_who'] ?? '') === 'leader' ? 'selected' : '' ?>>Only the leader</option></select></label>
     <button class="btn ghost small" type="submit">Save</button></form>
   <form method="post" style="margin-top:10px"><?= csrf_field() ?><input type="hidden" name="tid" value="<?= $tid ?>"><input type="hidden" name="do" value="disband"><input type="hidden" name="sure" value="1">
-    <button class="btn ghost small" type="submit" onclick="return confirm('Close this team for everyone?')">Close the team</button></form>
+    <button class="btn ghost small" type="submit" data-confirm="Close this team for everyone?">Close the team</button></form>
 </div>
 <?php endif; ?>
 <?php if ($isMember): ?>
 <form method="post" class="center"><?= csrf_field() ?><input type="hidden" name="tid" value="<?= $tid ?>"><input type="hidden" name="do" value="leave">
-  <button class="btn ghost small" type="submit" onclick="return confirm('Leave this team?')">Leave team</button></form>
+  <button class="btn ghost small" type="submit" data-confirm="Leave this team?">Leave team</button></form>
 <?php endif; ?>
 <?php layout_footer('', ['game.js']); exit;
 }

@@ -237,7 +237,7 @@ $piece = function (string $k) use ($cat, $owned, $ownedBy, $wearing, $u, $w): vo
       <?php if ($has): ?>
         <?php if ($owned[$k]): ?><input type="hidden" name="do" value="unequip"><button class="btn ghost small" type="submit">Worn ✔</button>
         <?php else: ?><input type="hidden" name="do" value="equip"><button class="btn small" type="submit" <?= $locked ? 'disabled' : '' ?>><?= $cur ? 'Swap in' : 'Wear' ?></button><?php endif; ?>
-        <?php if (($ownedBy[$k]['source'] ?? '') === 'shop' && $price > 0): $sv = (int)game_sell_value($k, (string)$ownedBy[$k]['got_at']); ?><button class="btn ghost small" type="submit" name="do" value="sell" onclick="return confirm('Sell for <?= $sv ?> coins?')">Sell <?= $sv ?></button><?php endif; ?>
+        <?php if (($ownedBy[$k]['source'] ?? '') === 'shop' && $price > 0): $sv = (int)game_sell_value($k, (string)$ownedBy[$k]['got_at']); ?><button class="btn ghost small" type="submit" name="do" value="sell" data-confirm="Sell for <?= $sv ?> coins?">Sell <?= $sv ?></button><?php endif; ?>
       <?php else: ?><input type="hidden" name="do" value="buy"><button class="btn small" type="submit" <?= (int)$w['coins'] < $price || $locked ? 'disabled' : '' ?>>🪙 <?= $price ?></button><?php endif; ?>
     </form>
     <?php

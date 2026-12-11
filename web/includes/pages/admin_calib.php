@@ -135,7 +135,7 @@ function calib_view(): void
   <?php if ($errs): ?><p class="muted small">Average difference: <b><?= round(array_sum($errs) / count($errs)) ?>%</b> over <?= count($errs) ?> examples. Bodyweight moves assume a 75 kg body.</p><?php endif; ?>
 </div>
 <div class="card">
-  <form method="post" onsubmit="return confirm('Delete all calibration data?')"><?= csrf_field() ?><input type="hidden" name="do" value="calib_clear"><button class="btn small ghost" type="submit">Delete all calibration data</button></form>
+  <form method="post" data-confirm="Delete all calibration data?"><?= csrf_field() ?><input type="hidden" name="do" value="calib_clear"><button class="btn small ghost" type="submit">Delete all calibration data</button></form>
   <p class="muted small">When scoring is final: press this, then delete the file <code>includes/pages/admin_calib.php</code> on the server and the tab is gone.</p>
 </div>
 <?php endif;

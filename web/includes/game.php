@@ -2062,7 +2062,7 @@ function game_admin_view(): void
   <h3>Game: boss, coins and teams</h3>
   <?php game_boss_card($b, 'full'); ?>
   <form method="post" style="margin-top:10px"><?= csrf_field() ?><input type="hidden" name="do" value="game_spawn">
-    <button class="btn ghost small" type="submit" onclick="return confirm('Retire the current boss and spawn a new one?')">Spawn a fresh boss now</button></form>
+    <button class="btn ghost small" type="submit" data-confirm="Retire the current boss and spawn a new one?">Spawn a fresh boss now</button></form>
 </div>
 <div class="card">
   <h4>Rules you can change</h4>

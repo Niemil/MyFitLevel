@@ -74,7 +74,7 @@ if (isset($_GET['new']) || $edit):
   <div class="btnrow"><button class="btn">Save</button></div>
 </form>
 <?php if ($edit): ?>
-<form method="post" onsubmit="return confirm('Delete this post for good?')" class="card">
+<form method="post" data-confirm="Delete this post for good?" class="card">
   <?= csrf_field() ?><input type="hidden" name="do" value="delete"><button class="btn ghost">Delete post</button>
 </form>
 <?php endif; ?>

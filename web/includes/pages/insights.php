@@ -162,7 +162,7 @@ layout_header('Insights', 'me');
   <h3>Exercise explorer</h3>
   <?php if (!$done): ?><p class="muted small">Nothing logged yet.</p><?php else: ?>
   <form method="get" action="<?= e(url('insights')) ?>#explore" class="insform">
-    <select name="ex" onchange="this.form.submit()" aria-label="Exercise">
+    <select name="ex" data-autosubmit aria-label="Exercise">
       <?php foreach ($done as $d): ?><option value="<?= (int)$d['id'] ?>"<?= (int)$d['id'] === $exId ? ' selected' : '' ?>><?= e($d['name']) ?> (<?= (int)$d['c'] ?> sets)</option><?php endforeach; ?>
     </select>
     <noscript><button class="btn small">Show</button></noscript>

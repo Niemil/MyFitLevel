@@ -55,9 +55,12 @@ if (is_post()) {
         if (!empty($_POST['sup_shown'])) { $keys[] = 'supporter'; }
         $hide = array_values(array_filter($keys, fn($k) => !in_array($k, $show, true)));
         q('UPDATE users SET avatar_mode = ?, hide_icons = ?, rewards_inline = ? WHERE id = ?', [$mode, implode(',', $hide), !empty($_POST['rewards_inline']) ? 1 : 0, $uid]);
-        est_on($u);
-        q('UPDATE users SET show_est = ? WHERE id = ?', [!empty($_POST['show_est']) ? 1 : 0, $uid]);
         flash('Saved. Your avatar and name icons are updated.');
+    } elseif ($do === 'logscreen') {
+        est_on($u);
+        fin_menu($u);
+        q('UPDATE users SET show_est = ?, fin_menu = ? WHERE id = ?', [!empty($_POST['show_est']) ? 1 : 0, ($_POST['fin_style'] ?? '') === 'menu' ? 1 : 0, $uid]);
+        flash('Saved. Your workout screen is updated.');
     } elseif ($do === 'email') {
         $email = clean_text((string)($_POST['email'] ?? ''), 190);
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -191,6 +194,35 @@ layout_header('Settings');
   </form>
 </div>
 
+<div class="card">
+  <h2>Workout screen</h2>
+  <form method="post" id="wsform">
+    <?= csrf_field() ?><input type="hidden" name="do" value="logscreen">
+    <div class="wsgrid">
+      <div>
+        <p class="muted small" style="margin-top:0">Finish button on phones</p>
+        <label class="check"><input type="radio" name="fin_style" value="bar" <?= !fin_menu($u) ? 'checked' : '' ?>> Wide bar above the bottom menu (default)</label>
+        <label class="check"><input type="radio" name="fin_style" value="menu" <?= fin_menu($u) ? 'checked' : '' ?>> The centre button of the bottom menu turns into Finish</label>
+        <p class="muted small" style="margin:12px 0 4px">Points</p>
+        <label class="check"><input type="checkbox" name="show_est" value="1" <?= est_on($u) ? 'checked' : '' ?>> Show a live points estimate while I log</label>
+        <p class="muted small">Either way, your points count up on screen when you finish the workout. On a computer the Finish bar is always used.</p>
+        <button class="btn" type="submit">Save</button>
+      </div>
+      <div class="wsp" id="wsp" aria-hidden="true">
+        <div class="wsp-phone">
+          <div class="wsp-head"><i></i><b></b></div>
+          <div class="wsp-card"><div class="wsp-t">Barbell Bench Press</div>
+            <div class="wsp-row"><span>1</span><em>60 kg</em><em>8 reps</em><u></u></div>
+            <div class="wsp-row"><span>2</span><em>60 kg</em><em>8 reps</em><u></u></div></div>
+          <div class="wsp-est">62 points estimated</div>
+          <div class="wsp-bar">Finish workout</div>
+          <div class="wsp-nav"><i></i><i></i><b class="wsp-fab">Track</b><i></i><i></i></div>
+        </div>
+        <p class="muted small" style="text-align:center;margin:6px 0 0">Preview</p>
+      </div>
+    </div>
+  </form>
+</div>
 <div class="card" id="looks">
   <h3>Avatar &amp; name icons</h3>
   <?php prof_look_ensure(); $hidNow = name_icons_hidden((string)$u['username']); $isStaffU = is_staff($u); ?>
@@ -200,7 +232,6 @@ layout_header('Settings');
     <label class="check"><input type="radio" name="avatar_mode" value="photo" <?= ($u['avatar_mode'] ?? 'photo') !== 'hero' ? 'checked' : '' ?>> My profile photo</label>
     <label class="check"><input type="radio" name="avatar_mode" value="hero" <?= ($u['avatar_mode'] ?? 'photo') === 'hero' ? 'checked' : '' ?>> My hero (dressed in your gear)</label>
     <p class="muted small" style="margin:12px 0 4px">Workouts in the feed</p>
-    <label class="check"><input type="checkbox" name="show_est" value="1" <?= est_on($u) ? 'checked' : '' ?>> Show estimated points while I log a workout (off by default, you see the real result when you finish)</label>
     <label class="check"><input type="checkbox" name="rewards_inline" value="1" <?= !empty($u['rewards_inline']) ? 'checked' : '' ?>> Show achievements, quests and boss hits inside the workout card (instead of as lines under it)</label>
     <p class="muted small" style="margin:12px 0 4px">Icons next to my name</p>
     <label class="check"><input type="checkbox" name="show[]" value="team" <?= !in_array('team', $hidNow, true) ? 'checked' : '' ?>> Team badge</label>
@@ -340,4 +371,4 @@ $myKeys = rows('SELECT * FROM api_keys WHERE user_id = ? ORDER BY id DESC', [$ui
   </form>
 </div>
 </div>
-<?php layout_footer('', ['tz.js', 'copy.js']); ?>
+<?php layout_footer('', ['tz.js', 'copy.js', 'wspreview.js']); ?>

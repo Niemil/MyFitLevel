@@ -76,13 +76,13 @@
   /* While a new workout is running, the big centre button in the bottom bar turns into "Finish". */
   var fab = document.querySelector('.bottomnav a.fab'), fabHtml = fab ? fab.innerHTML : '';
   function fabMode() {
-    if (!fab || D.edit) return;
+    if (!fab || D.edit || !D.finMenu) return;
     var on = !!started;
     document.body.classList.toggle('logging', on);
     fab.classList.toggle('finish', on);
     fab.innerHTML = on ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Finish</span>' : fabHtml;
   }
-  if (fab && !D.edit) {
+  if (fab && !D.edit && D.finMenu) {
     fab.addEventListener('click', function (e) {
       if (!document.body.classList.contains('logging')) return;
       e.preventDefault();
@@ -142,10 +142,14 @@
     var valid = isStrength(ex) ? reps >= 1 : num(s.t) >= 1;
     return valid ? Math.max(1, Math.round(p)) : 0;
   }
-  function estimate() {
-    if (!estEl) return;
+  function totalPoints() {
     var t = 0;
     items.forEach(function (it) { var ex = byId[it.id]; it.sets.forEach(function (s) { t += setPoints(ex, s); }); });
+    return t;
+  }
+  function estimate() {
+    if (!estEl) return;
+    var t = totalPoints();
     if (String(t) !== estEl.textContent) {
       estEl.textContent = t;
       estEl.classList.remove('pop'); void estEl.offsetWidth; estEl.classList.add('pop');
@@ -875,7 +879,7 @@
     var ov = document.getElementById('fsave');
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!ov || D.edit || still) { form.submit(); return; }
-    var target = parseInt((document.getElementById('estpts') || {}).textContent, 10) || 0;
+    var target = totalPoints();
     var out = document.getElementById('fsvpts'), t0 = Date.now();
     var want = [];
     items.forEach(function (it) {

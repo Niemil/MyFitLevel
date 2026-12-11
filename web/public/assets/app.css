@@ -1577,3 +1577,21 @@ html.nbm-lock{overflow:hidden}
 .cardiocard .crow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0}
 .cardiocard .crow i{grid-column:1/-1;grid-row:2;display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent),#22d3ee)}
 .cardiocard .cn{font-weight:600}.cardiocard .cv{color:var(--muted);font-size:.88rem;text-align:right}
+
+.wsgrid{display:grid;grid-template-columns:1fr;gap:18px}
+@media(min-width:640px){.wsgrid{grid-template-columns:1fr 210px;align-items:start}}
+.wsp{max-width:210px;margin:0 auto;width:100%}
+.wsp-phone{position:relative;height:300px;border:2px solid var(--line);border-radius:22px;overflow:hidden;background:var(--bg,transparent);padding:10px}
+.wsp-head{display:flex;gap:6px;align-items:center;margin-bottom:8px}.wsp-head i{width:18px;height:18px;border-radius:50%;background:var(--line)}.wsp-head b{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.wsp-card{border:1px solid var(--line);border-radius:12px;padding:8px;font-size:11px}
+.wsp-t{font-weight:700;margin-bottom:6px}
+.wsp-row{display:flex;gap:6px;align-items:center;margin:4px 0}.wsp-row span{width:16px;height:16px;border-radius:5px;background:var(--line);text-align:center;line-height:16px;font-size:9px}
+.wsp-row em{flex:1;font-style:normal;border:1px solid var(--line);border-radius:6px;padding:2px 5px}.wsp-row u{width:16px;height:16px;border-radius:50%;background:#22c55e}
+.wsp-est{display:none;margin-top:8px;font-size:11px;font-weight:700;color:var(--accent)}
+.wsp.est .wsp-est{display:block}
+.wsp-bar{position:absolute;left:10px;right:10px;bottom:52px;background:var(--accent);color:#fff;border-radius:10px;text-align:center;padding:8px;font-size:12px;font-weight:700}
+.wsp.menu .wsp-bar{display:none}
+.wsp-nav{position:absolute;left:0;right:0;bottom:0;height:44px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:0 8px;background:var(--card)}
+.wsp-nav i{width:16px;height:16px;border-radius:5px;background:var(--line)}
+.wsp-fab{width:44px;height:36px;margin-top:-14px;border-radius:10px;background:var(--accent);color:#fff;font-size:9px;font-weight:700;text-align:center;line-height:36px}
+.wsp.menu .wsp-fab{background:#16a34a}

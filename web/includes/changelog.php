@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.15', '2026-12-11', 'Workout screen options', ['The wide Finish bar is back as the default. In Settings, under Workout screen, you can switch to the Finish button in the bottom menu, with a live preview.', 'Your points now always count up when you finish a workout, even with the live estimate switched off. They counted up to 0 before.'], 'fix'],
     ['3.99.14', '2026-12-10', 'Cardio on profiles', ['Profiles now have a Cardio card under the muscle heat map: total hours, distance and minutes per activity, for the same 7, 30 or 90 day range.'], 'new'],
     ['3.99.13', '2026-12-10', 'No distance on non-distance cardio', ['Cardio like snow shoveling, yoga and stair climber now only asks for minutes. The km box only shows when distance counts.', 'Snow shoveling is worth a bit more per minute.'], 'improve'],
     ['3.99.12', '2026-12-06', 'Members: sort and activity', ['Sort members by recent activity, points, level, newest or name.', 'See when each member was last active, when they joined and how many workouts they did in the last 30 days.', 'A summary at the top shows how many members were active today, this week and this month.'], 'new'],

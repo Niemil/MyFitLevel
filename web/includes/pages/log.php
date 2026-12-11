@@ -185,6 +185,7 @@ $data = [
     'prefUrl' => url('log/pref'),
     'guideUrl' => url('guide/'),
     'histUrl' => url('exhistory/'),
+    'finMenu' => fin_menu($u),
     'coachUrl' => coach_on($u) ? url('coachsuggest/') : '',
     'steps' => (object)$steps,
     'prefill' => $u['prefill'],

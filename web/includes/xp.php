@@ -741,6 +741,18 @@ function est_on(array $u): bool
     return (bool)val('SELECT show_est FROM users WHERE id = ?', [(int)$u['id']]);
 }
 
+/** Finish button style while logging on a phone: false = wide bar (default), true = the centre button of the bottom menu. */
+function fin_menu(array $u): bool
+{
+    if (setting('fin_ok1') !== '1') {
+        if (!row("SHOW COLUMNS FROM users LIKE 'fin_menu'")) {
+            q('ALTER TABLE users ADD COLUMN fin_menu TINYINT(1) NOT NULL DEFAULT 0');
+        }
+        set_setting('fin_ok1', '1');
+    }
+    return (bool)val('SELECT fin_menu FROM users WHERE id = ?', [(int)$u['id']]);
+}
+
 /** Superset flag on saved exercise rows (added automatically). */
 function ss_ensure(): void
 {

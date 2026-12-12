@@ -1598,3 +1598,9 @@ html.nbm-lock{overflow:hidden}
 
 .qgrow{display:flex;flex-wrap:wrap;gap:12px 14px}.qgrow form{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
 .qlo{margin:8px 0}.qlo-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qlo-form input[type=text]{flex:1 1 140px;min-width:0}
+
+.eventchip .evmeta{display:flex;align-items:center;gap:6px;flex-shrink:0;align-self:flex-start}
+.eventchip .evbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;font-size:.82rem;font-weight:700;background:var(--soft,rgba(127,127,127,.14));color:var(--text)}
+.eventchip .evbadge svg{width:15px;height:15px}
+.eventchip .evbadge.cm{background:var(--accent);color:#fff}
+.eventchip.hascm{border-left:3px solid var(--accent)}

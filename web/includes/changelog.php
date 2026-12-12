@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.22','2026-12-12','Comments and props show on feed rows',['Achievement, quest and other small feed rows now show a props count and a bold comment count with an icon.','Rows that have comments get an accent edge so they stand out.'],'improve'],
     ['3.99.21', '2026-12-12', 'Editing a workout now pays the extra', ['If you finish a workout too early and then edit it to add more sets, the extra points, boss damage and coins are added. Nothing is taken back.'], 'fix'],
     ['3.99.20', '2026-12-12', 'Admin: edit teams and member levels', ['Admin > Game now lists every team so you can edit its name, level, vault coins and leader.', 'Admin > Tools can set a member to an exact level, besides giving coins, XP and items.'], 'new'],
     ['3.99.19', '2026-12-12', 'Teams are never closed automatically', ['Teams are no longer closed when only the leader is in them. They stay until the leader closes them.', 'Admins can recreate a team from Admin > Game (name, leader, level and vault coins).'], 'fix'],

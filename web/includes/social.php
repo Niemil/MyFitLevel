@@ -364,8 +364,8 @@ function event_row(string $type, array $r, string $time, ?array $viewer, bool $f
     $st = $GLOBALS['EVENT_STATS'][$key];
     $href = url('event?k=' . rawurlencode($key));
     ?>
-<details class="eventchip">
-  <summary><span class="evic" aria-hidden="true"><?= $icon ?></span><span class="evt"><a class="uname<?= uname_cls((string)$r['username']) ?>" href="<?= e(url('u/' . $r['username'])) ?>"><?= e(display_name($r)) ?></a> <span class="muted"><?= $head ?></span> <b><?= e($title) ?></b></span><small class="muted"><?= (int)$st['props'] ? (int)$st['props'] . ' props · ' : '' ?><?= e(rel_time($time)) ?></small></summary>
+<details class="eventchip<?= (int)$st['comments'] ? ' hascm' : '' ?>">
+  <summary><span class="evic" aria-hidden="true"><?= $icon ?></span><span class="evt"><a class="uname<?= uname_cls((string)$r['username']) ?>" href="<?= e(url('u/' . $r['username'])) ?>"><?= e(display_name($r)) ?></a> <span class="muted"><?= $head ?></span> <b><?= e($title) ?></b></span><span class="evmeta"><?php if ((int)$st['props']): ?><b class="evbadge" title="Props"><?= icon('prop') ?> <?= (int)$st['props'] ?></b><?php endif; ?><?php if ((int)$st['comments']): ?><b class="evbadge cm" title="Comments"><?= icon('chat') ?> <?= (int)$st['comments'] ?></b><?php endif; ?><small class="muted"><?= e(rel_time($time)) ?></small></span></summary>
   <div class="evbody">
     <?php if ($desc !== ''): ?><div class="muted small"><?= e($desc) ?></div><?php endif; ?>
     <div class="evact">

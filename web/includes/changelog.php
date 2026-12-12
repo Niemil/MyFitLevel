@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.19', '2026-12-12', 'Teams are never closed automatically', ['Teams are no longer closed when only the leader is in them. They stay until the leader closes them.', 'Admins can recreate a team from Admin > Game (name, leader, level and vault coins).'], 'fix'],
     ['3.99.18', '2026-12-11', 'Confirm prompts work again', ['Confirm questions (leave team, remove a member, sell an item and similar) and tap-to-select on invite links work again. They had stopped working because of the site security rules.'], 'fix'],
     ['3.99.17', '2026-12-11', 'Exercise explorer fix', ['Picking another exercise in the Exercise explorer on Insights now updates the page.'], 'fix'],
     ['3.99.16', '2026-12-11', 'Quick gear', ['New Quick gear card on the Shop page: one tap puts on your best gear for damage, for coins, or overall, with the numbers shown before you tap. Set bonuses are counted.', 'Save up to three loadouts (gear and looks together) and switch between them with one tap.'], 'new'],

@@ -14,7 +14,7 @@ const GAME_COIN_WORKOUTS_PER_DAY = 2;
 function game_defaults(): array
 {
     return ['max_team_level' => '10', 'team_slots' => '5,6,7,8,10,11,13,15,17,20', 'boss_hp_mult' => '1',
-            'coin_mult' => '1', 'team_xp_mult' => '1', 'respawn_hours' => '6', 'team_create_cost' => '100', 'team_solo_days' => '14',
+            'coin_mult' => '1', 'team_xp_mult' => '1', 'respawn_hours' => '6', 'team_create_cost' => '100', 'team_solo_days' => '0',
             'steps_per_point' => '120', 'steps_cap_day' => '20000'];
 }
 
@@ -1924,19 +1924,9 @@ function game_contest_settle(): void
 
 function game_team_cleanup(): void
 {
+    // Teams are guilds: they are never closed automatically, however small.
     game_contest_settle();
     game_season_settle();
-    $days = (int)game_cfg('team_solo_days');
-    if ($days <= 0) {
-        return;
-    }
-    $old = date('Y-m-d H:i:s', time() - $days * 86400);
-    foreach (rows('SELECT t.id, t.name, t.owner_id FROM teams t WHERE t.created_at < ? AND (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.id) <= 1', [$old]) as $t) {
-        if ($t['owner_id']) {
-            game_notify((int)$t['owner_id'], 'team', 'Your team ' . $t['name'] . ' was closed: no one else joined within ' . $days . ' days.');
-        }
-        q('DELETE FROM teams WHERE id = ?', [$t['id']]);
-    }
 }
 
 function game_team_role_ok(?array $mine, int $teamId, bool $leaderOnly = false): bool
@@ -2039,6 +2029,28 @@ function game_admin_post(string $do): bool
         flash('Game settings saved.');
         return true;
     }
+    if ($do === 'team_restore') {
+        game_ensure();
+        $name = clean_text((string)($_POST['tname'] ?? ''), 30);
+        $owner = row('SELECT id FROM users WHERE username = ?', [trim((string)($_POST['towner'] ?? ''))]);
+        $lvl = max(1, min(game_team_max_level(), (int)($_POST['tlevel'] ?? 1)));
+        $vault = max(0, min(1000000, (int)($_POST['tvault'] ?? 0)));
+        if ($name === '' || !$owner) {
+            flash('Give a team name and an existing username.', 'err');
+        } elseif (row('SELECT id FROM teams WHERE name = ?', [$name])) {
+            flash('A team with that name already exists.', 'err');
+        } elseif (row('SELECT 1 FROM team_members WHERE user_id = ?', [$owner['id']])) {
+            flash('That member is already in a team.', 'err');
+        } else {
+            q('INSERT INTO teams (name, emoji, owner_id, is_open, level, xp, vault, created_at) VALUES (?,?,?,1,?,?,?,?)',
+                [$name, '🛡️', (int)$owner['id'], $lvl, game_team_xp_need($lvl), $vault, now()]);
+            $tid = (int)db()->lastInsertId();
+            q("INSERT INTO team_members (team_id, user_id, role, joined_at) VALUES (?,?,'leader',?)", [$tid, (int)$owner['id'], now()]);
+            game_notify((int)$owner['id'], 'team', 'Your team ' . $name . ' is back (level ' . $lvl . ').');
+            flash('Team ' . $name . ' recreated at level ' . $lvl . '.');
+        }
+        return true;
+    }
     if ($do === 'game_spawn') {
         game_ensure();
         $cur = row("SELECT * FROM bosses WHERE team_id IS NULL AND status = 'active' ORDER BY id DESC LIMIT 1");
@@ -2065,6 +2077,14 @@ function game_admin_view(): void
     <button class="btn ghost small" type="submit" data-confirm="Retire the current boss and spawn a new one?">Spawn a fresh boss now</button></form>
 </div>
 <div class="card">
+  <h4>Recreate a team</h4>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="team_restore">
+    <label>Team name <input name="tname" maxlength="30" required></label>
+    <label>Leader's username <input name="towner" required></label>
+    <label>Level <input name="tlevel" type="number" min="1" max="30" value="1"></label>
+    <label>Coins in the vault <input name="tvault" type="number" min="0" value="0"></label>
+    <button class="btn" type="submit">Recreate team</button>
+  </form>
   <h4>Rules you can change</h4>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="game_save">
     <label>Max team level <input name="max_team_level" type="number" min="2" max="30" value="<?= e(game_cfg('max_team_level')) ?>"></label>
@@ -2075,7 +2095,6 @@ function game_admin_view(): void
     <label>Coins to start a team (0 = free) <input name="team_create_cost" type="number" min="0" max="5000" value="<?= e(game_cfg('team_create_cost')) ?>"></label>
     <label>Steps needed for 1 point <input name="steps_per_point" type="number" min="50" max="5000" value="<?= e(game_cfg('steps_per_point')) ?>"></label>
     <label>Max steps counted per day for points (0 = steps give no points) <input name="steps_cap_day" type="number" min="0" max="100000" value="<?= e(game_cfg('steps_cap_day')) ?>"></label>
-    <label>Close a team with only its leader after this many days (0 = never) <input name="team_solo_days" type="number" min="0" max="365" value="<?= e(game_cfg('team_solo_days')) ?>"></label>
     <label>Hours before the next boss after a kill <input name="respawn_hours" type="number" min="0" max="72" value="<?= e(game_cfg('respawn_hours')) ?>"></label>
     <button class="btn" type="submit">Save</button>
   </form>

@@ -368,6 +368,20 @@ function event_row(string $type, array $r, string $time, ?array $viewer, bool $f
   <summary><span class="evic" aria-hidden="true"><?= $icon ?></span><span class="evt"><a class="uname<?= uname_cls((string)$r['username']) ?>" href="<?= e(url('u/' . $r['username'])) ?>"><?= e(display_name($r)) ?></a> <span class="muted"><?= $head ?></span> <b><?= e($title) ?></b></span><span class="evmeta"><?php if ((int)$st['props']): ?><b class="evbadge" title="Props"><?= icon('prop') ?> <?= (int)$st['props'] ?></b><?php endif; ?><?php if ((int)$st['comments']): ?><b class="evbadge cm" title="Comments"><?= icon('chat') ?> <?= (int)$st['comments'] ?></b><?php endif; ?><small class="muted"><?= e(rel_time($time)) ?></small></span></summary>
   <div class="evbody">
     <?php if ($desc !== ''): ?><div class="muted small"><?= e($desc) ?></div><?php endif; ?>
+    <?php if ((int)$st['comments']):
+        $cm = rows('SELECT c.body, c.created_at, us.username, us.display_name FROM event_comments c JOIN users us ON us.id = c.user_id WHERE c.ekey = ? ORDER BY c.id DESC LIMIT 3', [$key]);
+        $cm = array_reverse($cm); ?>
+    <div class="evcms">
+      <?php foreach ($cm as $c): ?><div class="evcm"><a class="uname" href="<?= e(url('u/' . $c['username'])) ?>"><?= e(display_name($c)) ?></a> <span><?= e($c['body']) ?></span> <small class="muted"><?= e(rel_time($c['created_at'])) ?></small></div><?php endforeach; ?>
+      <?php if ((int)$st['comments'] > 3): ?><a class="small" href="<?= e($href) ?>#comments">See all <?= (int)$st['comments'] ?> comments</a><?php endif; ?>
+    </div>
+    <?php endif; ?>
+    <?php if ($viewer): ?>
+    <form method="post" action="<?= e(url('act/event_comment')) ?>" class="evform">
+      <?= csrf_field() ?><input type="hidden" name="ekey" value="<?= e($key) ?>"><input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '/') ?>">
+      <input type="text" name="body" maxlength="500" placeholder="Write a comment..." required><button class="btn small" type="submit">Send</button>
+    </form>
+    <?php endif; ?>
     <div class="evact">
       <?php if ($viewer): ?>
       <form method="post" action="<?= e(url('act/event_props')) ?>" data-ajax class="inl">

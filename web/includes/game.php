@@ -1661,6 +1661,54 @@ function game_on_workout(array $user, int $workoutId, int $points): string
     }
 }
 
+/** A workout was edited: if it now earns more points, the extra boss damage and coins are paid (never taken back). */
+function game_on_workout_edit(array $user, int $workoutId, int $points): string
+{
+    try {
+        game_ensure();
+        $uid = (int)$user['id'];
+        $h = row('SELECT damage, coins, boss_id, tboss_id FROM game_hits WHERE workout_id = ? AND user_id = ?', [$workoutId, $uid]);
+        if (!$h) {
+            return game_on_workout($user, $workoutId, $points);
+        }
+        $d = game_damage_for($user, $points);
+        $extra = (int)$d['dmg'] - (int)$h['damage'];
+        $coinsNew = 0;
+        if ((int)$h['coins'] > 0) {
+            $gear = game_gear($uid);
+            $tmc = game_team_of($uid);
+            $teamCoin = $tmc ? game_team_bonus((int)$tmc['id'])['coin'] : 0;
+            $coinsNew = (int)round((6 + min(14, $points / 100)) * ((float)game_cfg('coin_mult') ?: 1.0) * (1 + ($gear['coin'] + $teamCoin + game_coin_boost_active(game_wallet($uid)) + game_event_bonus()['coin']) / 100));
+        }
+        $extraCoins = $coinsNew - (int)$h['coins'];
+        if ($extra <= 0 && $extraCoins <= 0) {
+            return '';
+        }
+        $extra = max(0, $extra);
+        $extraCoins = max(0, $extraCoins);
+        q('UPDATE game_hits SET damage = damage + ?, coins = coins + ? WHERE workout_id = ?', [$extra, $extraCoins, $workoutId]);
+        q('UPDATE game_wallet SET dmg_total = dmg_total + ? WHERE user_id = ?', [$extra, $uid]);
+        if ($extraCoins) {
+            game_coins_add($uid, $extraCoins, 'workout', 'Workout #' . $workoutId . ' (edited)');
+        }
+        if ($extra > 0) {
+            if ($h['boss_id'] && ($b = row("SELECT * FROM bosses WHERE id = ? AND status = 'active'", [$h['boss_id']]))) {
+                game_boss_hit($b, $uid, $extra);
+            }
+            if ($h['tboss_id'] && ($b = row("SELECT * FROM bosses WHERE id = ? AND status = 'active'", [$h['tboss_id']]))) {
+                game_boss_hit($b, $uid, $extra);
+            }
+            if ($tm = game_team_of($uid)) {
+                game_team_check((int)$tm['id']);
+            }
+        }
+        return 'Edited workout: +' . number_format($extra) . ' extra damage' . ($extraCoins ? ', +' . $extraCoins . ' coins' : '') . '.';
+    } catch (Throwable $e) {
+        error_log('game_on_workout_edit: ' . $e->getMessage());
+        return '';
+    }
+}
+
 /** A deleted workout takes its damage and coins back (only while the boss is still alive). */
 function game_on_delete(int $workoutId): void
 {

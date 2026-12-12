@@ -706,6 +706,13 @@ function save_workout(array $user, array $input): array
             }
         }
     }
+    if ($isEdit) {
+        $fresh = row('SELECT * FROM users WHERE id = ?', [$uid]) ?: $user;
+        $gameLine = game_on_workout_edit($fresh, (int)$wid, (int)$total);
+        if ($gameLine !== '' && me() && (int)me()['id'] === $uid) {
+            flash($gameLine);
+        }
+    }
     webhook_fire($uid, (int)$wid, (int)$total, $awards, !empty($isEdit));
     return ['ok' => true, 'workout_id' => $wid, 'points' => $total, 'awards' => $awards];
 }

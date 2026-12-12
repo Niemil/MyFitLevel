@@ -2051,6 +2051,36 @@ function game_admin_post(string $do): bool
         }
         return true;
     }
+    if ($do === 'team_edit') {
+        game_ensure();
+        $t = row('SELECT id, name FROM teams WHERE id = ?', [(int)($_POST['tid'] ?? 0)]);
+        if (!$t) {
+            flash('Team not found.', 'err');
+            return true;
+        }
+        $name = clean_text((string)($_POST['tname'] ?? ''), 30) ?: $t['name'];
+        $lvl = max(1, min(game_team_max_level(), (int)($_POST['tlevel'] ?? 1)));
+        $vault = max(0, min(100000000, (int)($_POST['tvault'] ?? 0)));
+        if ($name !== $t['name'] && row('SELECT id FROM teams WHERE name = ? AND id <> ?', [$name, $t['id']])) {
+            flash('Another team already has that name.', 'err');
+            return true;
+        }
+        q('UPDATE teams SET name = ?, level = ?, xp = GREATEST(xp, ?), vault = ? WHERE id = ?', [$name, $lvl, game_team_xp_need($lvl), $vault, $t['id']]);
+        $ld = trim((string)($_POST['tleader'] ?? ''));
+        if ($ld !== '') {
+            $m = row('SELECT u.id FROM users u JOIN team_members m ON m.user_id = u.id WHERE u.username = ? AND m.team_id = ?', [$ld, $t['id']]);
+            if ($m) {
+                q("UPDATE team_members SET role = 'member' WHERE team_id = ? AND role = 'leader'", [$t['id']]);
+                q("UPDATE team_members SET role = 'leader' WHERE team_id = ? AND user_id = ?", [$t['id'], $m['id']]);
+                q('UPDATE teams SET owner_id = ? WHERE id = ?', [$m['id'], $t['id']]);
+            } else {
+                flash('Saved, but ' . $ld . ' is not in that team, so the leader was not changed.', 'err');
+                return true;
+            }
+        }
+        flash('Team ' . $name . ' saved.');
+        return true;
+    }
     if ($do === 'game_spawn') {
         game_ensure();
         $cur = row("SELECT * FROM bosses WHERE team_id IS NULL AND status = 'active' ORDER BY id DESC LIMIT 1");
@@ -2077,6 +2107,18 @@ function game_admin_view(): void
     <button class="btn ghost small" type="submit" data-confirm="Retire the current boss and spawn a new one?">Spawn a fresh boss now</button></form>
 </div>
 <div class="card">
+  <h4>Edit teams</h4>
+  <p class="muted small">Change a team's name, level, vault coins or leader. Setting a level also lifts its team points to that level (they are never lowered). To give a member coins or points, use the Tools tab.</p>
+  <?php foreach (rows('SELECT t.id, t.name, t.level, t.vault, (SELECT u.username FROM users u WHERE u.id = t.owner_id) leader, (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.id) n FROM teams t ORDER BY t.level DESC, t.name LIMIT 100') as $tm): ?>
+    <form method="post" class="qlo-form" style="margin:10px 0"><?= csrf_field() ?><input type="hidden" name="do" value="team_edit"><input type="hidden" name="tid" value="<?= (int)$tm['id'] ?>">
+      <input name="tname" maxlength="30" value="<?= e($tm['name']) ?>" aria-label="Name">
+      <label class="small">Level <input name="tlevel" type="number" min="1" max="30" value="<?= (int)$tm['level'] ?>" style="width:5em"></label>
+      <label class="small">Vault <input name="tvault" type="number" min="0" value="<?= (int)$tm['vault'] ?>" style="width:7em"></label>
+      <input name="tleader" placeholder="New leader (<?= e((string)$tm['leader']) ?>)" aria-label="Leader">
+      <button class="btn small" type="submit">Save</button>
+      <span class="muted small"><?= (int)$tm['n'] ?> member<?= (int)$tm['n'] === 1 ? '' : 's' ?></span>
+    </form>
+  <?php endforeach; ?>
   <h4>Recreate a team</h4>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="team_restore">
     <label>Team name <input name="tname" maxlength="30" required></label>

@@ -172,6 +172,13 @@ function staff_admin_post(string $do, array $admin): bool
         q('UPDATE users SET xp_adjust = xp_adjust + ? WHERE id = ?', [$amt, $uid]);
         recalc_xp($uid);
         game_notify($uid, 'gift', ($amt > 0 ? 'You received ' : 'The team removed ') . abs($amt) . ' XP' . ($note !== '' ? ': ' . $note : '.'));
+    } elseif ($kind === 'level' && $amt >= 1 && $amt <= 200) {
+        $cur = (int)val('SELECT xp FROM users WHERE id = ?', [$uid]);
+        $delta = xp_for_level($amt) - $cur;
+        q('UPDATE users SET xp_adjust = xp_adjust + ? WHERE id = ?', [$delta, $uid]);
+        recalc_xp($uid);
+        game_notify($uid, 'gift', 'Your level was set to ' . $amt . ($note !== '' ? ': ' . $note : '.'));
+        $amt = $delta;
     } elseif ($kind === 'item') {
         $key = (string)($_POST['item'] ?? '');
         $cat = game_items();
@@ -204,7 +211,7 @@ function staff_admin_view(): void
   <h3>Give or take</h3>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="staff_give">
     <label>Username <input name="username" required autocomplete="off"></label>
-    <label>Type <select name="kind"><option value="coins">Coins</option><option value="xp">XP</option><option value="item">Item (gift)</option></select></label>
+    <label>Type <select name="kind"><option value="coins">Coins</option><option value="xp">XP</option><option value="level">Set level (amount = the level)</option><option value="item">Item (gift)</option></select></label>
     <label>Amount (negative takes away; not used for items) <input name="amount" type="number" value="0"></label>
     <label>Item (only for type Item) <select name="item"><option value="">-</option>
       <?php foreach ($items as $k => $i): ?><option value="<?= e($k) ?>"><?= e($i[0]) ?></option><?php endforeach; ?></select></label>

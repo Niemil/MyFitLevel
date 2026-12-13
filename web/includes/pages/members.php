@@ -52,7 +52,7 @@ layout_header('Members', 'members');
       <div class="grow">
         <a class="uname" href="<?= e(url('u/' . $m['username'])) ?>"><?= e(display_name($m)) ?></a> <?= level_chip((int)$m['level']) ?><?= role_badge($m) ?>
         <div class="muted small">@<?= e($m['username']) ?> · <?= number_format((int)$m['xp']) ?> pts</div>
-        <div class="muted small"><?= $m['last_seen'] ? 'Active ' . e(rel_time($m['last_seen'])) : 'Not active yet' ?> · Joined <?= e(date('M Y', strtotime((string)$m['created_at']))) ?></div>
+        <div class="muted small"><?= $m['last_seen'] ? 'Active ' . e(rel_time($m['last_seen'])) : 'Not active yet' ?> · Joined <?= e(date('j M Y', strtotime((string)$m['created_at']))) ?></div>
         <?php if ((int)$m['w30']): ?><div class="muted small"><?= (int)$m['w30'] ?> workout<?= (int)$m['w30'] === 1 ? '' : 's' ?> in the last 30 days</div><?php endif; ?>
       </div>
       <?php if ((int)$m['id'] !== $uid): $f = in_array((int)$m['id'], $following, true); ?>

@@ -11,12 +11,13 @@ $notFound = function (): void {
     layout_footer();
     exit;
 };
-if (!preg_match('/^([qbslx]):(\d+):([\w.\-]{1,60})$/', $key, $m)) { $notFound(); }
+if (!preg_match('/^([qbslxj]):(\d+):([\w.\-]{1,60})$/', $key, $m)) { $notFound(); }
 [, $t, $ouid, $ref] = $m;
 $ouid = (int)$ouid;
 $ucols = 'us.id AS user_id, us.username, us.display_name, us.avatar_token, us.level, us.visibility';
 switch ($t) {
     case 'q': $type = 'quest'; $r = row("SELECT q.code, q.reward, q.completed_at AS at, $ucols FROM user_quests q JOIN users us ON us.id = q.user_id WHERE q.user_id = ? AND q.code = ? AND us.is_banned = 0", [$ouid, $ref]); break;
+    case 'j': $type = 'joined'; $r = row("SELECT 'joined' AS code, us.created_at AS at, $ucols FROM users us WHERE us.id = ? AND us.is_banned = 0", [$ouid]); break;
     case 'b': $type = 'badge'; $r = row("SELECT b.code, b.earned_at AS at, $ucols FROM user_badges b JOIN users us ON us.id = b.user_id WHERE b.user_id = ? AND b.code = ? AND us.is_banned = 0", [$ouid, $ref]); break;
     case 's': $type = 'steps'; $r = row("SELECT d.day, d.steps, d.distance_m, d.source, d.updated_at AS at, $ucols FROM daily_steps d JOIN users us ON us.id = d.user_id WHERE d.user_id = ? AND d.day = ? AND us.is_banned = 0", [$ouid, $ref]); break;
     case 'l': $type = 'loot'; $r = row("SELECT i.item, i.source, i.got_at AS at, $ucols FROM game_items i JOIN users us ON us.id = i.user_id WHERE i.user_id = ? AND i.item = ? AND us.is_banned = 0", [$ouid, $ref]); break;

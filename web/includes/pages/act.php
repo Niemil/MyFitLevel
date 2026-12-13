@@ -200,7 +200,7 @@ switch ($action) {
             break;
         }
         $ekey = (string)($_POST['ekey'] ?? '');
-        if (!preg_match('/^[qbslx]:(\d+):[\w.\-]{1,60}$/', $ekey, $em)) {
+        if (!preg_match('/^[qbslxj]:(\d+):[\w.\-]{1,60}$/', $ekey, $em)) {
             $result = ['ok' => false, 'error' => 'Not found'];
             break;
         }

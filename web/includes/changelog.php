@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.24','2026-12-13','New members in the feed',['A new member joining now shows up in the feed, with props and comments so people can say hi.','Members list shows the full join date.'],'improve'],
     ['3.99.23','2026-12-12','Comments right in the feed',['Tap a feed row with comments to see the latest comments right there and write a reply, no separate page.','Cleaner props and comment counters on small feed rows.'],'improve'],
     ['3.99.22','2026-12-12','Comments and props show on feed rows',['Achievement, quest and other small feed rows now show a props count and a bold comment count with an icon.','Rows that have comments get an accent edge so they stand out.'],'improve'],
     ['3.99.21', '2026-12-12', 'Editing a workout now pays the extra', ['If you finish a workout too early and then edit it to add more sets, the extra points, boss damage and coins are added. Nothing is taken back.'], 'fix'],

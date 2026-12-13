@@ -86,6 +86,9 @@ function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?
         'quest'   => ['SELECT q.code, q.reward, q.completed_at, us.id AS user_id, us.username, us.display_name, us.avatar_token, us.level FROM user_quests q JOIN users us ON us.id = q.user_id', 'q.completed_at', 'q.code'],
         'badge'   => ['SELECT b.code, b.earned_at, us.id AS user_id, us.username, us.display_name, us.avatar_token, us.level FROM user_badges b JOIN users us ON us.id = b.user_id', 'b.earned_at', 'b.code'],
     ];
+    if ($mode !== 'user') {
+        $kinds['joined'] = ["SELECT 'joined' AS code, us.created_at AS at, us.id AS user_id, us.username, us.display_name, us.avatar_token, us.level FROM users us", 'us.created_at', 'us.id'];
+    }
     if ($mode === 'user' && setting('game_tables_ok9') === '1') {
         // Profile only: what the member did besides workouts (steps, boss hits, loot).
         $ugrp = 'us.id, us.username, us.display_name, us.avatar_token, us.level';
@@ -257,7 +260,8 @@ function render_feed_item(array $it, ?array $viewer, bool $compactWorkouts = fal
     switch ($it['type']) {
         case 'post': post_card($it['row'], $viewer); break;
         case 'quest':
-        case 'badge': event_card($it, $viewer); break;
+        case 'badge':
+        case 'joined': event_card($it, $viewer); break;
         case 'steps':
         case 'boss':
         case 'loot': activity_card($it, $viewer); break;
@@ -289,12 +293,12 @@ function event_key(string $type, array $r): string
 {
     $uid = (int)($r['user_id'] ?? $r['id'] ?? 0);
     $ref = match ($type) {
-        'quest', 'badge' => (string)$r['code'],
+        'quest', 'badge', 'joined' => (string)$r['code'],
         'steps' => (string)$r['day'],
         'loot' => (string)$r['item'],
         default => (string)$r['boss_id'],
     };
-    return ['quest' => 'q', 'badge' => 'b', 'steps' => 's', 'loot' => 'l', 'boss' => 'x'][$type] . ':' . $uid . ':' . $ref;
+    return ['quest' => 'q', 'badge' => 'b', 'steps' => 's', 'loot' => 'l', 'boss' => 'x', 'joined' => 'j'][$type] . ':' . $uid . ':' . $ref;
 }
 
 /** props / comment counts for a batch of events, cached for the request */
@@ -320,7 +324,7 @@ function event_prefetch(array $items, ?array $viewer): void
 {
     $keys = [];
     foreach ($items as $it) {
-        if (in_array($it['type'], ['quest', 'badge', 'steps', 'loot', 'boss'], true)) { $keys[] = event_key($it['type'], $it['row']); }
+        if (in_array($it['type'], ['quest', 'badge', 'steps', 'loot', 'boss', 'joined'], true)) { $keys[] = event_key($it['type'], $it['row']); }
     }
     if ($keys) { event_stats($keys, $viewer ? (int)$viewer['id'] : null); }
 }
@@ -331,6 +335,9 @@ function event_parts(string $type, array $r): ?array
     if ($type === 'quest') {
         $d = quest_defs()[$r['code']] ?? null;
         return $d ? ['⚔️', 'Completed a quest for <b>' . (int)$r['reward'] . ' pts</b>', $d[0], $d[1]] : null;
+    }
+    if ($type === 'joined') {
+        return [icon('user'), 'Joined', 'MyFitLevel', 'Welcome to the community. Say hi!'];
     }
     if ($type === 'badge') {
         $d = badge_defs()[$r['code']] ?? null;

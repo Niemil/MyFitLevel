@@ -171,9 +171,49 @@ function valid_username(string $n): bool
     return (bool)preg_match('/^[A-Za-z0-9_]{3,20}$/', $n);
 }
 
+/** What members can switch off in their notifications: key => [label, note, notification types]. */
+function notif_groups(): array
+{
+    return [
+        'props'    => ['Props', 'When someone gives props to your workouts, posts or updates', ['props', 'post_props', 'event_props']],
+        'comments' => ['Comments', 'When someone comments on your workouts, posts or updates', ['comment', 'post_comment', 'event_comment']],
+        'follow'   => ['New followers', 'When someone follows you or joins with your invite', ['follow', 'referral']],
+        'dm'       => ['Messages', 'When someone sends you a message', ['dm']],
+        'rewards'  => ['Quests, achievements and levels', 'Quest steps, achievements, level ups and challenges', ['quest', 'badge', 'level']],
+        'team'     => ['Teams and bosses', 'Team invites, potions, raids and boss news', ['team', 'boss']],
+    ];
+}
+
+/** Notification types this member has switched off (all on by default). Column is added automatically. */
+function notif_off_types(int $uid): array
+{
+    static $cache = [];
+    if (isset($cache[$uid])) { return $cache[$uid]; }
+    if (setting('notif_off_ok1') !== '1') {
+        if (!row("SHOW COLUMNS FROM users LIKE 'notif_off'")) {
+            q("ALTER TABLE users ADD COLUMN notif_off VARCHAR(120) NOT NULL DEFAULT ''");
+        }
+        set_setting('notif_off_ok1', '1');
+    }
+    $off = array_filter(explode(',', (string)val('SELECT notif_off FROM users WHERE id = ?', [$uid])));
+    $types = [];
+    foreach (notif_groups() as $k => $g) {
+        if (in_array($k, $off, true)) { $types = array_merge($types, $g[2]); }
+    }
+    return $cache[$uid] = $types;
+}
+
+/** SQL piece that hides switched-off types, with its parameters. */
+function notif_filter(int $uid): array
+{
+    $t = notif_off_types($uid);
+    return $t ? [' AND type NOT IN (' . implode(',', array_fill(0, count($t), '?')) . ')', $t] : ['', []];
+}
+
 function unread_count(int $uid): int
 {
-    return (int)val('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0', [$uid]);
+    [$f, $fp] = notif_filter($uid);
+    return (int)val('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0' . $f, array_merge([$uid], $fp));
 }
 
 /** API key auth: Authorization: Bearer <token> (or X-Api-Key). */

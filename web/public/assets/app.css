@@ -1615,3 +1615,13 @@ html.nbm-lock{overflow:hidden}
 .evform{display:flex;gap:6px;margin:8px 0 4px}
 .evform input{flex:1;min-width:0;padding:6px 10px;font-size:.88rem}
 .evform .btn{flex:none;white-space:nowrap}
+
+.notifset{margin-bottom:12px}
+.notifset summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;list-style:none}
+.notifset summary::-webkit-details-marker{display:none}
+.notifset summary svg{width:18px;height:18px}
+.notifset form{margin-top:10px}
+.nsrow{display:flex;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.nsrow input{margin-top:4px;width:20px;height:20px;flex:none}
+.nsrow span{display:flex;flex-direction:column;gap:2px}
+.notifset .btn{margin-top:12px}

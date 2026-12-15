@@ -207,7 +207,7 @@ switch ($route) {
             'steps_yesterday' => $yest, 'steps_updated' => $stepRow['updated_at'] ?? null,
             'coins' => (int)($wl['coins'] ?? 0), 'chest_ready' => (bool)$ch['can'], 'chest_reward' => (int)$ch['reward'], 'chest_streak' => (int)$ch['streak'],
             'boss' => $bossOut(game_boss_public()), 'raid' => $team ? $bossOut(game_boss_team((int)$team['id'])) : null,
-            'unread' => (int)val('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0', [$uid]),
+            'unread' => unread_count($uid),
             'feed_all' => array_slice($all, 0, 6), 'feed_mine' => array_slice($mine, 0, 6)]);
 
     case 'stats':

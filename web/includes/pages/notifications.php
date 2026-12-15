@@ -3,14 +3,38 @@ declare(strict_types=1);
 
 $u = require_login();
 $uid = (int)$u['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    notif_off_types($uid); // makes sure the column exists
+    $on = (array)($_POST['on'] ?? []);
+    $off = [];
+    foreach (notif_groups() as $k => $g) { if (!in_array($k, $on, true)) { $off[] = $k; } }
+    q('UPDATE users SET notif_off = ? WHERE id = ?', [implode(',', $off), $uid]);
+    flash('Notification settings saved.');
+    redirect('notifications');
+}
+$offTypes = notif_off_types($uid);
+[$nf, $nfp] = notif_filter($uid);
 $list = rows('SELECT n.*, us.username, us.display_name, us.avatar_token FROM notifications n
               LEFT JOIN users us ON us.id = n.actor_id
-              WHERE n.user_id = ? ORDER BY n.id DESC LIMIT 60', [$uid]);
+              WHERE n.user_id = ?' . str_replace('type NOT IN', 'n.type NOT IN', $nf) . ' ORDER BY n.id DESC LIMIT 60', array_merge([$uid], $nfp));
 q('UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0', [$uid]);
 
 layout_header('Notifications');
 ?>
 <h1 class="pagetitle">Notifications</h1>
+<details class="card notifset"<?= $offTypes ? ' open' : '' ?>>
+  <summary><?= icon('cog') ?> Notification settings</summary>
+  <form method="post" action="<?= e(url('notifications')) ?>">
+    <?= csrf_field() ?>
+    <p class="muted small">Choose what shows up here. Everything is on by default.</p>
+    <?php foreach (notif_groups() as $k => $g): ?>
+      <label class="nsrow"><input type="checkbox" name="on[]" value="<?= e($k) ?>"<?= in_array($g[2][0], $offTypes, true) ? '' : ' checked' ?>>
+        <span><b><?= e($g[0]) ?></b><small class="muted"><?= e($g[1]) ?></small></span></label>
+    <?php endforeach; ?>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</details>
 <div class="card">
   <?php if (!$list): ?><p class="muted center">Nothing yet. Props, comments and new followers show up here.</p><?php endif; ?>
   <?php foreach ($list as $n):

@@ -87,6 +87,7 @@ $back = 'u/' . $p['username'];
     <?php if (!empty($cs['banner'])): ?><div class="pbanner bn-<?= e($cs['banner']) ?>"></div><?php endif; ?>
     <h1><span class="<?= !empty($cs['namefx']) ? 'nfx nfx-' . e($cs['namefx']) : '' ?>"><?= e(display_name($p)) ?></span> <?= level_chip((int)$prog['level']) ?><?= role_badge($p) ?></h1>
     <div class="muted">@<?= e($p['username']) ?> · joined <?= e(date('M Y', strtotime($p['created_at']))) ?></div>
+    <?php if ($badges): ?><div class="pshow"><?php foreach (array_slice($badges, 0, 6) as $b): if (!isset($defs[$b['code']])) continue; echo ach_icon($defs[$b['code']], (string)$b['earned_at']); endforeach; ?><?php if (count($badges) > 6): ?><span class="muted small">+<?= count($badges) - 6 ?></span><?php endif; ?></div><?php endif; ?>
     <?= xp_bar((int)$p['xp']) ?>
     <?php if ($p['bio']): ?><p class="pbio"><?= e($p['bio']) ?></p><?php endif; ?>
     <div class="pbtns">

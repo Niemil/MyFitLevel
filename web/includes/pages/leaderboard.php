@@ -64,7 +64,7 @@ if ($board === 'points') {
     $st = act_streaks();
     $ids = array_slice(array_keys($st), 0, 50);
     $byId = [];
-    if ($ids) { foreach (rows("SELECT $ucols FROM users us WHERE us.is_banned = 0 AND us.id IN (" . in_clause($ids) . ')', $ids) as $r) { $byId[(int)$r['id']] = $r; } }
+    if ($ids) { foreach (rows("SELECT $ucols FROM users us WHERE us.is_banned = 0 AND us.is_admin = 0 AND us.id IN (" . in_clause($ids) . ')', $ids) as $r) { $byId[(int)$r['id']] = $r; } }
     foreach ($ids as $id) { if (isset($byId[$id])) { $list[] = $byId[$id] + ['pts' => $st[$id]]; } }
     $fmt = fn($r) => (int)$r['pts'] . ' <small class="muted">days</small>';
 } else {

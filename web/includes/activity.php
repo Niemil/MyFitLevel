@@ -101,6 +101,7 @@ function act_recompute(bool $force = false): void
         $old = [];
         foreach (rows('SELECT user_id, regular, since FROM activity_status') as $r) { $old[(int)$r['user_id']] = $r; }
         $min = act_min();
+        $admins = array_map('intval', array_column(rows('SELECT id FROM users WHERE is_admin = 1'), 'id'));
         $today = strtotime(date('Y-m-d'));
         foreach ($by + array_fill_keys(array_keys($old), []) as $uid => $days) {
             $days = $by[$uid] ?? [];
@@ -114,7 +115,7 @@ function act_recompute(bool $force = false): void
             }
             $score = $sum + $bonus;
             $was = (int)($old[$uid]['regular'] ?? 0);
-            $reg = $was ? ($score >= (int)round($min * 0.7) ? 1 : 0) : ($score >= $min ? 1 : 0);
+            $reg = in_array((int)$uid, $admins, true) ? 0 : ($was ? ($score >= (int)round($min * 0.7) ? 1 : 0) : ($score >= $min ? 1 : 0));
             $since = $reg ? ($was ? ($old[$uid]['since'] ?? date('Y-m-d')) : date('Y-m-d')) : null;
             q('INSERT INTO activity_status (user_id, score, regular, since, updated_at) VALUES (?,?,?,?,?)
                ON DUPLICATE KEY UPDATE score = VALUES(score), regular = VALUES(regular), since = VALUES(since), updated_at = VALUES(updated_at)',
@@ -132,7 +133,7 @@ function act_regulars(): array
         $m = [];
         try {
             act_ensure();
-            foreach (rows('SELECT us.username FROM activity_status s JOIN users us ON us.id = s.user_id WHERE s.regular = 1 AND us.is_banned = 0') as $r) { $m[$r['username']] = true; }
+            foreach (rows('SELECT us.username FROM activity_status s JOIN users us ON us.id = s.user_id WHERE s.regular = 1 AND us.is_banned = 0 AND us.is_admin = 0') as $r) { $m[$r['username']] = true; }
         } catch (Throwable $e) {
         }
     }
@@ -141,8 +142,11 @@ function act_regulars(): array
 
 function regular_icon(): string
 {
-    // a steady flame: consistency
-    return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c.5 3 3.2 4.6 4.6 7.2 1.6 3-.1 6.2-2.1 7.4.3-1.6-.3-3-1.5-3.9-.2 1.700-1.100 2.600-2.100 3.200-1.100-1.600-.2-3.400-.5-5.100-1.900 1.500-3.100 3.700-2.600 6.100.6 2.900 3.200 4.600 5.700 4.600 3.100 0 5.700-2.400 5.700-5.700 0-5-4.500-6.500-5.700-11.800z" transform="translate(-2.200 -.5) scale(.95)"/></svg>';
+    // laurel wreath around a star: a steady, earned mark
+    return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<g id="rl"><path d="M11 21C6 20 3 16 3 11"/><path d="M4.2 8.6c-.2-1.400.3-2.500 1.400-3.200.3 1.300-.1 2.400-1.400 3.200zM3.600 13.200c-1.300-.5-2.100-1.400-2.300-2.700 1.300-.1 2.300.5 2.300 2.700zM5.900 17.200c-1.200-.8-1.800-1.900-1.700-3.200 1.200.4 2 1.400 1.700 3.200zM9 19.700c-1-.9-1.400-2-1.100-3.200 1.100.5 1.700 1.500 1.100 3.200z" fill="currentColor" stroke="none"/></g>'
+        . '<use href="#rl" transform="translate(24 0) scale(-1 1)"/>'
+        . '<path d="M12 6.500l1.300 2.700 3 .4-2.200 2 .6 3-2.700-1.500-2.700 1.500.6-3-2.200-2 3-.4z" fill="currentColor" stroke="none"/></svg>';
 }
 
 function regular_mark(string $username, string $owner = ''): string
@@ -164,7 +168,7 @@ function act_top(int $days, int $limit): array
     act_ensure();
     return rows('SELECT us.id, us.username, us.display_name, us.avatar_token, us.level, SUM(a.pts) AS s
                  FROM activity_days a JOIN users us ON us.id = a.user_id
-                 WHERE us.is_banned = 0 AND a.day > ? GROUP BY us.id, us.username, us.display_name, us.avatar_token, us.level
+                 WHERE us.is_banned = 0 AND us.is_admin = 0 AND a.day > ? GROUP BY us.id, us.username, us.display_name, us.avatar_token, us.level
                  HAVING s >= 8 ORDER BY s DESC, us.id LIMIT ' . (int)$limit, [date('Y-m-d', strtotime('-' . $days . ' days'))]);
 }
 

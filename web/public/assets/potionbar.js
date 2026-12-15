@@ -1,5 +1,24 @@
 /* Track page: drink a potion without leaving the workout. */
 (function () {
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.potauto[data-ajax] .btn');
+    if (!btn) return;
+    e.preventDefault();
+    var f = btn.closest('.potauto');
+    var fd = new FormData();
+    fd.append('do', 'potauto'); fd.append('ajax', '1'); fd.append('_csrf', f.getAttribute('data-csrf'));
+    var on = f.querySelector('[name=on]'), dm = f.querySelector('[name=dmg]'), cn = f.querySelector('[name=coin]');
+    if (on.checked) fd.append('on', '1'); if (dm.checked) fd.append('dmg', '1'); if (cn.checked) fd.append('coin', '1');
+    fd.append('min', f.querySelector('[name=min]').value);
+    var m = f.querySelector('.pa-msg');
+    fetch(f.getAttribute('data-url'), { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (m) m.textContent = d.ok ? 'Saved.' : 'Could not save.';
+        var s = f.closest('.pb-auto'); if (s && d.ok) { var t = s.querySelector('summary .muted'); if (t) t.textContent = '(' + (on.checked ? 'on' : 'off') + ')'; }
+      })
+      .catch(function () { if (m) m.textContent = 'Could not save.'; });
+  });
   var bars = document.querySelectorAll('.potionbar');
   if (!bars.length) return;
   function each(fn) { document.querySelectorAll('.potionbar').forEach(fn); }

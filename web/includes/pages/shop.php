@@ -114,6 +114,11 @@ if (is_post()) {
     } elseif ($do === 'advent') {
         $m = game_advent_open($uid);
         flash($m !== '' ? $m : 'That door is not available (already opened, or it is not December).', $m !== '' ? 'ok' : 'err');
+    } elseif ($do === 'potauto') {
+        potion_auto_save($uid, !empty($_POST['on']), (int)($_POST['min'] ?? 100), !empty($_POST['dmg']), !empty($_POST['coin']));
+        if (!empty($_POST['ajax'])) { json_out(['ok' => true, 'msg' => 'Saved.']); }
+        flash('Auto potion settings saved.');
+        redirect('settings#potions');
     } elseif ($do === 'drink') {
         $m = game_potion_drink($uid, (int)($_POST['id'] ?? 0));
         if (!empty($_POST['ajax'])) {

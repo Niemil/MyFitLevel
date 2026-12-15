@@ -195,6 +195,10 @@ layout_header('Settings');
   </form>
 </div>
 
+<div class="card" id="potions">
+  <h2>Auto potions</h2>
+  <?= potion_auto_form($uid, url('shop'), false) ?>
+</div>
 <div class="card">
   <h2>Workout screen</h2>
   <form method="post" id="wsform">

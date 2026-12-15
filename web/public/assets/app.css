@@ -1638,3 +1638,10 @@ html.nbm-lock{overflow:hidden}
 .lbboards a.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .lbnote{font-size:.85rem;margin:0 0 10px}
 .admact table{width:100%;font-size:.85rem}
+
+.potauto{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.potauto .potrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.potauto select{padding:6px 8px}
+.potauto .btn{align-self:flex-start}
+.pb-auto{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.pb-auto summary{cursor:pointer}

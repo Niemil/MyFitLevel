@@ -1011,7 +1011,76 @@ function potion_strip(int $uid): string
         }
         $h .= '<p class="pb-note small muted">Boosts count when you finish the workout, so you can drink any time before that. Potion strength does not add up: the strongest one running counts, and each new potion adds its hours on top.</p>';
     }
-    return $h . '<p class="pb-msg small" role="status"></p></details>';
+    return $h . '<p class="pb-msg small" role="status"></p><details class="pb-auto"><summary class="small">Auto potion settings <span class="muted">(' . (potion_auto_conf($uid)['on'] ? 'on' : 'off') . ')</span></summary>' . potion_auto_form($uid, url('shop'), true) . '</details></details>';
+}
+
+/* ---------- Auto potion: drink the best potion for me when nothing is running ---------- */
+
+function potion_auto_ensure(): void
+{
+    static $done = false;
+    if ($done) { return; }
+    $done = true;
+    if (setting('potauto_ok1') === '1') { return; }
+    if (!row("SHOW COLUMNS FROM users LIKE 'potion_auto'")) {
+        q("ALTER TABLE users ADD COLUMN potion_auto VARCHAR(20) NOT NULL DEFAULT ''");
+    }
+    set_setting('potauto_ok1', '1');
+}
+
+/** The member's auto-potion choice. Empty = the default: on, from 100 points, both kinds. Stored as on:minpoints:kinds (d = damage, c = coins). */
+function potion_auto_conf(int $uid): array
+{
+    potion_auto_ensure();
+    $raw = (string)val('SELECT potion_auto FROM users WHERE id = ?', [$uid]);
+    if (!preg_match('/^([01]):(\d{1,4}):([dc]{0,2})$/', $raw, $m)) { $m = [0, '1', '100', 'dc']; }
+    return ['on' => $m[1] === '1', 'min' => (int)$m[2], 'dmg' => str_contains($m[3], 'd'), 'coin' => str_contains($m[3], 'c')];
+}
+
+function potion_auto_save(int $uid, bool $on, int $min, bool $dmg, bool $coin): void
+{
+    potion_auto_ensure();
+    $min = in_array($min, [0, 100, 300, 500, 1000], true) ? $min : 100;
+    q('UPDATE users SET potion_auto = ? WHERE id = ?', [($on ? '1' : '0') . ':' . $min . ':' . ($dmg ? 'd' : '') . ($coin ? 'c' : ''), $uid]);
+}
+
+/** Called as a workout is saved. Drinks the strongest potion of each kind that is not already running. Returns a message or ''. */
+function potion_auto_use(int $uid, int $points): string
+{
+    try {
+        $c = potion_auto_conf($uid);
+        if (!$c['on'] || $points < $c['min']) { return ''; }
+        $w = game_wallet($uid);
+        $out = [];
+        foreach ([['dmg', $c['dmg'], game_boost_active($w)], ['coin', $c['coin'], game_coin_boost_active($w)]] as [$kind, $want, $running]) {
+            if (!$want || $running) { continue; }
+            $p = row('SELECT id FROM game_potions WHERE user_id = ? AND kind = ? ORDER BY pct DESC, hours DESC, id ASC LIMIT 1', [$uid, $kind]);
+            if ($p && ($m = game_potion_drink($uid, (int)$p['id'])) !== '') { $out[] = 'Auto potion: ' . $m; }
+        }
+        return implode("\n", $out);
+    } catch (Throwable $e) {
+        return '';
+    }
+}
+
+/** The small settings form, used on Settings and in the Track page potion bar. */
+function potion_auto_form(int $uid, string $action, bool $ajax): string
+{
+    $c = potion_auto_conf($uid);
+    // On the Track page this sits inside the workout form, so there it is a plain block saved by script (forms cannot nest).
+    $tag = $ajax ? 'div' : 'form';
+    $h = '<' . $tag . ' class="potauto"' . ($ajax ? ' data-ajax="1" data-url="' . e($action) . '" data-csrf="' . e(csrf_token()) . '"' : ' method="post" action="' . e($action) . '"') . '>' . ($ajax ? '' : csrf_field() . '<input type="hidden" name="do" value="potauto">');
+    $h .= '<label class="check"><input type="checkbox" name="on" value="1"' . ($c['on'] ? ' checked' : '') . '> Drink potions for me when I finish a workout</label>';
+    $h .= '<label class="potrow">Only for workouts of at least <select name="min">';
+    foreach ([0 => 'any size', 100 => '100 points', 300 => '300 points', 500 => '500 points', 1000 => '1,000 points'] as $v => $lab) {
+        $h .= '<option value="' . $v . '"' . ($c['min'] === $v ? ' selected' : '') . '>' . e($lab) . '</option>';
+    }
+    $h .= '</select></label>';
+    $h .= '<label class="check"><input type="checkbox" name="dmg" value="1"' . ($c['dmg'] ? ' checked' : '') . '> Damage potions</label>';
+    $h .= '<label class="check"><input type="checkbox" name="coin" value="1"' . ($c['coin'] ? ' checked' : '') . '> Coin potions</label>';
+    $h .= '<p class="muted small">It uses your strongest potion, and only when none of that kind is running, so nothing is wasted. You can still drink potions yourself any time.</p>';
+    $h .= '<button class="btn small" type="' . ($ajax ? 'button' : 'submit') . '">Save</button> <span class="pa-msg small" role="status"></span></' . $tag . '>';
+    return $h;
 }
 
 /** Starts a potion's effect. A stronger running potion keeps its strength and the time is added on top. */

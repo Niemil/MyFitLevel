@@ -700,7 +700,9 @@ function save_workout(array $user, array $input): array
     }
     if (!$isEdit) {
         $fresh = row('SELECT * FROM users WHERE id = ?', [$uid]) ?: $user;
+        $autoPot = potion_auto_use($uid, (int)$total);
         $gameLine = game_on_workout($fresh, (int)$wid, (int)$total);
+        if ($autoPot !== '') { $gameLine = $autoPot . "\n" . $gameLine; }
         if ($gameLine !== '' && me() && (int)me()['id'] === $uid) {
             foreach (explode("\n", $gameLine) as $gl) {
                 flash($gl);

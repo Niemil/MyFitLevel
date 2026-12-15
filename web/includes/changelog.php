@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.26','2026-12-15','Regulars and more leaderboards',['New Regular flame next to the name for members who are part of the community week after week. It is earned quietly by using the site and fades if you stay away.','Leaderboard now has tabs: Points, Most active, Workouts, Weight lifted, Cardio minutes, Level, Streak and Newcomers.','Feed shows who was most active this week.'],'new'],
     ['3.99.25','2026-12-15','Choose your notifications',['New Notification settings panel at the top of the Notifications page.','Switch off props, comments, followers, messages, quests and achievements, or team and boss news. Everything stays on by default.','The bell count follows your choices.'],'new'],
     ['3.99.24','2026-12-13','New members in the feed',['A new member joining now shows up in the feed, with props and comments so people can say hi.','Members list shows the full join date.'],'improve'],
     ['3.99.23','2026-12-12','Comments right in the feed',['Tap a feed row with comments to see the latest comments right there and write a reply, no separate page.','Cleaner props and comment counters on small feed rows.'],'improve'],

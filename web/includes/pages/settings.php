@@ -53,6 +53,7 @@ if (is_post()) {
         $show = (array)($_POST['show'] ?? []);
         $keys = ['team', 'title', 'founder', 'role'];
         if (!empty($_POST['sup_shown'])) { $keys[] = 'supporter'; }
+        if (!empty($_POST['reg_shown'])) { $keys[] = 'regular'; }
         $hide = array_values(array_filter($keys, fn($k) => !in_array($k, $show, true)));
         q('UPDATE users SET avatar_mode = ?, hide_icons = ?, rewards_inline = ? WHERE id = ?', [$mode, implode(',', $hide), !empty($_POST['rewards_inline']) ? 1 : 0, $uid]);
         flash('Saved. Your avatar and name icons are updated.');
@@ -243,6 +244,10 @@ layout_header('Settings');
     <?php if (supporter_active($uid)): ?>
     <input type="hidden" name="sup_shown" value="1">
     <label class="check"><input type="checkbox" name="show[]" value="supporter" <?= !in_array('supporter', $hidNow, true) ? 'checked' : '' ?>> Supporter heart</label>
+    <?php endif; ?>
+    <?php if (act_is_regular($uid)): ?>
+    <input type="hidden" name="reg_shown" value="1">
+    <label class="check"><input type="checkbox" name="show[]" value="regular" <?= !in_array('regular', $hidNow, true) ? 'checked' : '' ?>> Regular flame</label>
     <?php endif; ?>
     <p><button class="btn" type="submit">Save</button></p>
   </form>

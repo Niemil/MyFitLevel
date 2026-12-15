@@ -520,6 +520,7 @@ function game_steps_set(int $uid, string $day, int $steps, int $distM, string $s
            ON DUPLICATE KEY UPDATE distance_m = IF(VALUES(steps) > steps, VALUES(distance_m), distance_m), source = IF(VALUES(steps) > steps, VALUES(source), source),
            updated_at = IF(VALUES(steps) > steps, VALUES(updated_at), updated_at), steps = GREATEST(steps, VALUES(steps))', [$uid, $day, $steps, $distM, $source, now()]);
     }
+    if ($steps >= 3000 && $ts >= strtotime('yesterday')) { act_log($uid, 'steps'); }
     recalc_xp($uid);
     $hit = game_steps_rewards($uid, $day);
     check_awards($uid);
@@ -679,6 +680,7 @@ function game_chest_claim(int $uid): int
     if (!$n) {
         return 0;
     }
+    act_log($uid, 'checkin');
     game_coins_add($uid, $st['reward'], 'chest', 'Daily chest, day ' . $st['next_day']);
     return $st['reward'];
 }
@@ -2255,6 +2257,7 @@ function game_boss_arena(array $u, ?array $b = null): void
  */
 function community_reward(int $uid, string $kind, int $ownerId, string $body = ''): void
 {
+    act_log($uid, $kind, $kind === 'post' ? 0 : $ownerId);
     if (setting('game_tables_ok9') !== '1') {
         return;
     }

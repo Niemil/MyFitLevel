@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-define('APP_VERSION', '3.99.25');
+define('APP_VERSION', '3.99.26');
 const SCHEMA_VERSION = 16;
 
 if (!defined('APP_ROOT')) {
@@ -91,6 +91,7 @@ require __DIR__ . '/game.php';
 require __DIR__ . '/ai.php';
 require __DIR__ . '/coach.php';
 require __DIR__ . '/supporter.php';
+require __DIR__ . '/activity.php';
 require __DIR__ . '/today_layout.php';
 
 // Apply pending database migrations (so updates are "just upload the files").

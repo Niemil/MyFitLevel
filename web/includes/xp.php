@@ -617,6 +617,7 @@ function save_workout(array $user, array $input): array
             q('INSERT INTO workouts (user_id, performed_at, title, notes, unit, created_at, gym_id, duration_sec) VALUES (?,?,?,?,?,?,?,?)',
               [$uid, $whenStr, $title ?: null, $notes ?: null, ($user['unit'] ?? 'kg') === 'lb' ? 'lb' : 'kg', now(), $gymId ?: null, $dur]);
             $wid = (int)$pdo->lastInsertId();
+            act_log($uid, 'workout');
         }
         ss_ensure();
         foreach ($exercises as $i => $exN) {

@@ -114,7 +114,7 @@ function role_badge(array $r): string
         }
     }
     $hid = name_icons_hidden($uname);
-    $out = game_user_badges($uname, $owner) . supporter_mark($uname, $owner);
+    $out = game_user_badges($uname, $owner) . supporter_mark($uname, $owner) . regular_mark($uname, $owner);
     $role = $staff[$uname] ?? null;
     if ($role) {
         if ($role === 'admin' && $uname === $founder && !in_array('founder', $hid, true)) {

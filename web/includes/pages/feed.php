@@ -41,6 +41,15 @@ layout_header('Feed', 'feed');
 
   <?php if (!$before) { verify_banner($u); } ?>
   <?php if (!$before) { post_composer($u, 'feed?' . $qs([])); } ?>
+  <?php if (!$before && $tab === 'everyone' && $show === 'all'): act_recompute(); $mostAct = act_top(7, 3); if (count($mostAct) >= 2): ?>
+  <div class="card actcard">
+    <h4><?= regular_icon() ?> Most active this week</h4>
+    <div class="actrow">
+      <?php foreach ($mostAct as $i => $r): ?><a href="<?= e(url('u/' . $r['username'])) ?>"><span class="muted"><?= $i + 1 ?></span> <?= uavatar($r, 28) ?> <?= e(display_name($r)) ?></a><?php endforeach; ?>
+      <a class="muted small" href="<?= e(url('leaderboard?board=active')) ?>">See lists</a>
+    </div>
+  </div>
+  <?php endif; endif; ?>
 
   <?php if (!$list): ?>
     <div class="card center">

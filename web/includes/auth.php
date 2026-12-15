@@ -25,6 +25,7 @@ function me(): ?array
         if ($u && !$u['is_banned']) {
             $user = $u;
             if (!$u['last_seen'] || strtotime($u['last_seen']) < time() - 300) {
+                if (!$u['last_seen'] || strtotime($u['last_seen']) < time() - 10800) { act_log((int)$id, 'visit'); act_recompute(); }
                 q('UPDATE users SET last_seen = ? WHERE id = ?', [now(), $id]);
             }
         } else {

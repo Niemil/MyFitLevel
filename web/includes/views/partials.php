@@ -499,8 +499,6 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
   <?php
   $volKg = (float)($w['volume_kg'] ?? 0);
   $volTxt = $volKg > 0 ? number_format($unit === 'lb' ? $volKg * LB_PER_KG : $volKg, 0) . ' ' . $unit . ' total' : '';
-  $durMin = (int)round((int)($w['duration_sec'] ?? 0) / 60);
-  if ($durMin >= 1) { $volTxt = ($volTxt !== '' ? $volTxt . ' · ' : '') . ($durMin >= 60 ? intdiv($durMin, 60) . ' h ' . ($durMin % 60 ? $durMin % 60 . ' min' : '') : $durMin . ' min'); }
   $nSets = 0;
   foreach ($w['exercises'] as $ex0) { $nSets += count($ex0['sets']); }
   $fold = !$full && count($w['exercises']) > 0;

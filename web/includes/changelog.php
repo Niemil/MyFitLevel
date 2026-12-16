@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.29','2026-12-16','Workout length when logging afterwards',['New "How long did it take?" field (minutes) under Title, gym & time. It opens by itself when you log a workout you already did.','Leave it empty to use the live timer. The length shows on the workout card.'],'new'],
     ['3.99.28','2026-12-15','Quieter Regular, achievements on your profile',['The Most active card is gone from the feed. Most active stays on the Leaderboard.','Regular has a new laurel wreath mark, and admins are left out of the activity lists and Regular.','Your latest achievements now show right under your name on your profile.'],'improve'],
     ['3.99.27','2026-12-15','Auto potions',['Potions can now drink themselves when you finish a workout: the strongest one, only when none of that kind is running.','Choose a minimum workout size, and whether it uses damage potions, coin potions or both.','Settings has an Auto potions card, and the potion bar on the Track page has Auto potion settings.'],'new'],
     ['3.99.26','2026-12-15','Regulars and more leaderboards',['New Regular flame next to the name for members who are part of the community week after week. It is earned quietly by using the site and fades if you stay away.','Leaderboard now has tabs: Points, Most active, Workouts, Weight lifted, Cardio minutes, Level, Streak and Newcomers.','Feed shows who was most active this week.'],'new'],

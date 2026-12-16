@@ -256,6 +256,9 @@ layout_header('Track workout', 'log');
       </div>
       <details class="sessdet">
         <summary>Title, gym &amp; time</summary>
+        <label>How long did it take? <small class="muted">(minutes, optional)</small>
+          <input type="number" inputmode="numeric" min="1" max="1440" id="f_durmin" placeholder="Leave empty to use the timer" value="<?= !empty($editData) && !empty($ew['duration_sec']) ? (int)round($ew['duration_sec'] / 60) : '' ?>">
+        </label>
         <label>Title <small class="muted">(optional)</small>
           <input name="title" id="f_title" maxlength="80" placeholder="Push day, Morning walk…">
         </label>

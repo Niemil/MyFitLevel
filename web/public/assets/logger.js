@@ -101,6 +101,7 @@
   }
   function beginWorkout(now) {
     started = true; began = now ? Date.now() : 0;
+    if (!now) { var sd = document.querySelector('.sessdet'); if (sd) sd.open = true; }
     if (now) { var d = new Date(); fWhen.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
     showPhase(); persist();
   }
@@ -872,7 +873,8 @@
   }
   function reallySubmit() {
     submitting = true; clearTimeout(timer);
-    document.getElementById('f_dur').value = began ? String(Math.floor((Date.now() - began) / 1000)) : '0';
+    var dm = document.getElementById('f_durmin'), dmin = dm ? parseInt(dm.value, 10) : 0;
+    document.getElementById('f_dur').value = dmin > 0 ? String(Math.min(dmin, 1440) * 60) : (began && !D.edit ? String(Math.floor((Date.now() - began) / 1000)) : '0');
     if (!D.edit) { try { localStorage.removeItem(D.storeKey); } catch (e) {} }
     build();
     document.getElementById('savebtn').disabled = true;

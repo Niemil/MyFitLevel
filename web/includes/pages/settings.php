@@ -57,6 +57,11 @@ if (is_post()) {
         $hide = array_values(array_filter($keys, fn($k) => !in_array($k, $show, true)));
         q('UPDATE users SET avatar_mode = ?, hide_icons = ?, rewards_inline = ? WHERE id = ?', [$mode, implode(',', $hide), !empty($_POST['rewards_inline']) ? 1 : 0, $uid]);
         flash('Saved. Your avatar and name icons are updated.');
+    } elseif ($do === 'gamemode') {
+        game_off_ensure();
+        q('UPDATE users SET game_off = ? WHERE id = ?', [($_POST['game'] ?? '') === 'off' ? 1 : 0, $uid]);
+        flash(($_POST['game'] ?? '') === 'off' ? 'Classic mode is on. The game is hidden, and nothing is lost.' : 'The game is back on.');
+        redirect('settings#game');
     } elseif ($do === 'logscreen') {
         est_on($u);
         fin_menu($u);
@@ -191,6 +196,16 @@ layout_header('Settings');
         <option value="all" <?= $u['prefill'] === 'all' ? 'selected' : '' ?>>Copy all sets from last time</option>
         <option value="none" <?= $u['prefill'] === 'none' ? 'selected' : '' ?>>Start empty (I still see last time's numbers)</option>
       </select></label>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</div>
+
+<div class="card" id="game">
+  <h2>Game features</h2>
+  <p class="muted small">Bosses, gear, potions, teams and your character. Switch them off for a calmer, more classic feel: points, levels, achievements, workouts and the community stay. Nothing is deleted, and when you switch back you continue where you were.</p>
+  <form method="post" action="<?= e(url('settings')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="gamemode">
+    <label class="check"><input type="radio" name="game" value="on"<?= game_off($u) ? '' : ' checked' ?>> Game on (default)</label>
+    <label class="check"><input type="radio" name="game" value="off"<?= game_off($u) ? ' checked' : '' ?>> Classic mode: hide the game</label>
     <button class="btn" type="submit">Save</button>
   </form>
 </div>

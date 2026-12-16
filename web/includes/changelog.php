@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.31','2026-12-16','Classic mode and Continue workout',['New Classic mode in Settings, Game features: hides bosses, gear, potions, teams and your character, and mutes their notifications. Points, levels, achievements and the community stay. Nothing is deleted, and you pick up where you were when you turn the game back on.','Today page has a small link to switch, and a hint when Classic mode is on.','New Continue button on workouts from the last 24 hours: reopens the workout with the timer running from its start, so an accidental finish is not a problem.'],'new'],
     ['3.99.30','2026-12-16','Quieter workout cards',['Workout length is no longer shown next to the weight lifted. It is still saved as a stat.'],'improve'],
     ['3.99.29','2026-12-16','Workout length when logging afterwards',['New "How long did it take?" field (minutes) under Title, gym & time. It opens by itself when you log a workout you already did.','Leave it empty to use the live timer. It is kept as a stat and is not shown on the workout card.'],'new'],
     ['3.99.28','2026-12-15','Quieter Regular, achievements on your profile',['The Most active card is gone from the feed. Most active stays on the Leaderboard.','Regular has a new laurel wreath mark, and admins are left out of the activity lists and Regular.','Your latest achievements now show right under your name on your profile.'],'improve'],

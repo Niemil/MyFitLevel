@@ -8,6 +8,7 @@ function me(): ?array
         return $user;
     }
     $user = null;
+    game_off_ensure();
     ban_sweep();
     referral_sweep();
     $id = (int)($_SESSION['uid'] ?? 0);
@@ -197,6 +198,7 @@ function notif_off_types(int $uid): array
         set_setting('notif_off_ok1', '1');
     }
     $off = array_filter(explode(',', (string)val('SELECT notif_off FROM users WHERE id = ?', [$uid])));
+    if ((int)val('SELECT game_off FROM users WHERE id = ?', [$uid])) { $off[] = 'team'; }
     $types = [];
     foreach (notif_groups() as $k => $g) {
         if (in_array($k, $off, true)) { $types = array_merge($types, $g[2]); }

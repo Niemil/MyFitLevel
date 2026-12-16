@@ -125,6 +125,7 @@ foreach ($routes as $re => $page) {
     if (preg_match($re, $path, $m)) {
         array_shift($m);
         $args = $m;
+        if (in_array($page, ['boss', 'shop', 'wardrobe', 'teams', 'boosts', 'advent', 'character'], true) && game_off()) { game_off_page(); exit; }
         require APP_ROOT . '/includes/pages/' . $page . '.php';
         exit;
     }

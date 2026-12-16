@@ -832,7 +832,8 @@
       var done = 0, total = 0;
       items.forEach(function (it) { it.sets.forEach(function (s) { total++; if (s.k) done++; }); });
       if (D.edit) {
-        setState('Editing saved workout');
+        if (D.edit.cont) { var st0 = new Date(String(pick.when)).getTime(); if (st0 > 0) { began = st0; } }
+        setState(D.edit.cont ? 'Continuing your workout' : 'Editing saved workout');
       } else if (fromRepeat) {
         setState('Pre-filled from an old workout');
       } else {
@@ -874,7 +875,7 @@
   function reallySubmit() {
     submitting = true; clearTimeout(timer);
     var dm = document.getElementById('f_durmin'), dmin = dm ? parseInt(dm.value, 10) : 0;
-    document.getElementById('f_dur').value = dmin > 0 ? String(Math.min(dmin, 1440) * 60) : (began && !D.edit ? String(Math.floor((Date.now() - began) / 1000)) : '0');
+    document.getElementById('f_dur').value = dmin > 0 ? String(Math.min(dmin, 1440) * 60) : (began && (!D.edit || D.edit.cont) ? String(Math.floor((Date.now() - began) / 1000)) : '0');
     if (!D.edit) { try { localStorage.removeItem(D.storeKey); } catch (e) {} }
     build();
     document.getElementById('savebtn').disabled = true;

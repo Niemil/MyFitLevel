@@ -89,6 +89,7 @@ function today_render(array $u): void
 {
     $defs = today_widgets();
     foreach (today_keys($u) as $k) {
+        if (game_off($u) && ($defs[$k][3] ?? '') === 'Game') { continue; }
         try { ($defs[$k][4])($u); } catch (Throwable $e) { error_log('today widget ' . $k . ': ' . $e->getMessage()); }
     }
 }

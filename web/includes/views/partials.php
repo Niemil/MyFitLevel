@@ -39,6 +39,7 @@ function icon(string $name): string
         'dumbbell'=> '<path d="M6.500 6.500v11M17.500 6.500v11M3.500 9v6M20.500 9v6M6.500 12h11"/>',
         'sparkle'=> '<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.800 2.200L22 19l-2.200.800L19 22l-.800-2.200L16 19l2.200-.800z"/>',
         'heart'  => '<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/>',
+        'play'   => '<path d="M6 4l14 8-14 8z"/>',
         'repeat' => '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
     ];
     return '<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
@@ -173,12 +174,15 @@ function layout_header(string $title, string $active = '', array $meta = []): vo
           <a href="<?= e(url('steps')) ?>" style="--c:#38d9a9"><?= icon('shoe') ?><span>Steps</span></a>
           <a href="<?= e(url('insights')) ?>" style="--c:#63e6be"><?= icon('chart') ?><span>Insights</span></a>
         </div>
-        <div class="mgroup">Game</div>
+        <?php $gOff = game_off(); ?>
+        <div class="mgroup"><?= $gOff ? 'Progress' : 'Game' ?></div>
         <div class="mgrid">
+          <?php if (!$gOff): ?>
           <a href="<?= e(url('boss')) ?>" style="--c:#ff922b"><?= icon('sword') ?><span>Weekly boss</span></a>
           <a href="<?= e(url('shop')) ?>" style="--c:#fcc419"><?= icon('bag') ?><span>Shop &amp; gear</span></a>
           <a href="<?= e(url('character')) ?>" style="--c:#62ccff"><?= icon('user') ?><span>Character</span></a>
           <a href="<?= e(url('boosts')) ?>" style="--c:#ffd35e"><?= icon('sparkle') ?><span>Boosts</span></a>
+          <?php endif; ?>
           <a href="<?= e(url('challenges')) ?>" style="--c:#da77f2"><?= icon('flag') ?><span>Challenges</span></a>
           <a href="<?= e(url('badges')) ?>" style="--c:#ffa94d"><?= icon('medal') ?><span>Achievements</span></a>
           <a href="<?= e(url('levels')) ?>" style="--c:#ff8787"><?= icon('chart') ?><span>Levels</span></a>
@@ -187,7 +191,7 @@ function layout_header(string $title, string $active = '', array $meta = []): vo
         <div class="mgrid">
           <a href="<?= e(url('members')) ?>" style="--c:#91a7ff"><?= icon('users') ?><span>Members</span></a>
           <a href="<?= e(url('groups')) ?>" style="--c:#a9e34b"><?= icon('group') ?><span>Groups</span></a>
-          <a href="<?= e(url('teams')) ?>" style="--c:#74c0fc"><?= icon('castle') ?><span>Teams</span></a>
+          <?php if (!$gOff): ?><a href="<?= e(url('teams')) ?>" style="--c:#74c0fc"><?= icon('castle') ?><span>Teams</span></a><?php endif; ?>
           <a href="<?= e(url('goals')) ?>" style="--c:#ff6b6b"><?= icon('target') ?><span>Goals &amp; events</span></a>
           <a href="<?= e(url('messages')) ?>" style="--c:#63e6be"><?= icon('chat') ?><span>Messages</span></a>
         </div>
@@ -239,7 +243,7 @@ function layout_footer(string $active = '', array $scripts = []): void
 <footer class="foot">
   <nav class="footlinks">
     <a href="<?= e(url('points')) ?>">How points work</a>
-    <a href="<?= e(url('boss')) ?>">Weekly boss</a>
+    <?php if (!game_off()): ?><a href="<?= e(url('boss')) ?>">Weekly boss</a><?php endif; ?>
     <a href="<?= e(url('gyms')) ?>">Gyms</a>
     <a href="<?= e(url('exercises')) ?>">Exercise library</a>
     <a href="<?= e(url('fitocracy-alternative')) ?>">Fitocracy alternative</a>
@@ -553,6 +557,7 @@ function workout_card(array $w, ?array $viewer, bool $full = false): void
     <a class="act" href="<?= e($href) ?>#comments"><?= icon('chat') ?> <?= (int)$w['comments'] ?> Comments</a>
     <?php if ($viewer && (int)$w['user_id'] === (int)$viewer['id']): ?>
       <a class="act" href="<?= e(url('log?edit=' . $w['id'])) ?>">✏️ Edit</a>
+      <?php if (strtotime((string)$w['performed_at']) > time() - 86400): ?><a class="act" href="<?= e(url('log?edit=' . $w['id'] . '&cont=1')) ?>"><?= icon('play') ?> Continue</a><?php endif; ?>
       <a class="act" href="<?= e(url('log?repeat=' . $w['id'])) ?>"><?= icon('repeat') ?> Repeat</a>
     <?php endif; ?>
     <?= report_button($viewer, 'workout', (int)$w['id'], (int)$w['user_id']) ?>

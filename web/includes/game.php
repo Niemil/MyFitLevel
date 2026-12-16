@@ -1014,6 +1014,36 @@ function potion_strip(int $uid): string
     return $h . '<p class="pb-msg small" role="status"></p><details class="pb-auto"><summary class="small">Auto potion settings <span class="muted">(' . (potion_auto_conf($uid)['on'] ? 'on' : 'off') . ')</span></summary>' . potion_auto_form($uid, url('shop'), true) . '</details></details>';
 }
 
+/* ---------- Classic mode: members can switch the game off and keep the Fitocracy-style core ---------- */
+
+function game_off_ensure(): void
+{
+    static $done = false;
+    if ($done) { return; }
+    $done = true;
+    if (setting('gameoff_ok1') === '1') { return; }
+    if (!row("SHOW COLUMNS FROM users LIKE 'game_off'")) {
+        q("ALTER TABLE users ADD COLUMN game_off TINYINT(1) NOT NULL DEFAULT 0");
+    }
+    set_setting('gameoff_ok1', '1');
+}
+
+/** True when this member has chosen Classic mode (no bosses, gear, potions, teams or character). */
+function game_off(?array $u = null): bool
+{
+    $u = $u ?? me();
+    return $u && !empty($u['game_off']);
+}
+
+/** The page shown instead of a game page in Classic mode. */
+function game_off_page(): void
+{
+    layout_header('Game is off', 'today');
+    echo '<div class="card center"><h2>The game is off</h2><p class="muted">You are in Classic mode: points, levels, achievements and the community, without bosses, gear and potions. Nothing is lost, and you can turn the game back on any time.</p>'
+        . '<form method="post" action="' . e(url('settings')) . '">' . csrf_field() . '<input type="hidden" name="do" value="gamemode"><input type="hidden" name="game" value="on"><button class="btn" type="submit">Turn the game on</button></form></div>';
+    layout_footer();
+}
+
 /* ---------- Auto potion: drink the best potion for me when nothing is running ---------- */
 
 function potion_auto_ensure(): void
@@ -2327,6 +2357,7 @@ function game_boss_arena(array $u, ?array $b = null): void
 function community_reward(int $uid, string $kind, int $ownerId, string $body = ''): void
 {
     act_log($uid, $kind, $kind === 'post' ? 0 : $ownerId);
+    if (($m = me()) && (int)$m['id'] === $uid && game_off($m)) { return; }
     if (setting('game_tables_ok9') !== '1') {
         return;
     }

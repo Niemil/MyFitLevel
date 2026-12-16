@@ -100,6 +100,7 @@ function feed_items(?array $viewer, string $mode, ?string $before, int $limit, ?
                 'l.created_at', 'l.boss_id', "l.boss_id, DATE(l.created_at), l.user_id, b.name, b.boss_key, b.team_id, $ugrp", 'MAX(l.created_at)'];
         }
     }
+    if (game_off()) { unset($kinds['loot'], $kinds['boss']); }
     if ($show === 'workouts') { $kinds = array_intersect_key($kinds, ['workout' => 1]); }
     elseif ($show === 'posts') { $kinds = array_intersect_key($kinds, ['post' => 1]); }
     elseif ($show === 'rewards') { $kinds = array_intersect_key($kinds, ['quest' => 1, 'badge' => 1, 'loot' => 1, 'boss' => 1, 'steps' => 1]); }

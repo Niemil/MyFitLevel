@@ -694,11 +694,11 @@ function save_workout(array $user, array $input): array
     recalc_xp($uid);
     $awards = check_awards($uid);
     if (!$isEdit) {
-        foreach (event_boost_lines($when, (int)$total) as $l) {
+        foreach (game_off($user) ? [] : event_boost_lines($when, (int)$total) as $l) {
             $awards['quest_steps'][] = $l;
         }
     }
-    if (!$isEdit) {
+    if (!$isEdit && !game_off($user)) {
         $fresh = row('SELECT * FROM users WHERE id = ?', [$uid]) ?: $user;
         $autoPot = potion_auto_use($uid, (int)$total);
         $gameLine = game_on_workout($fresh, (int)$wid, (int)$total);
@@ -709,7 +709,7 @@ function save_workout(array $user, array $input): array
             }
         }
     }
-    if ($isEdit) {
+    if ($isEdit && !game_off($user)) {
         $fresh = row('SELECT * FROM users WHERE id = ?', [$uid]) ?: $user;
         $gameLine = game_on_workout_edit($fresh, (int)$wid, (int)$total);
         if ($gameLine !== '' && me() && (int)me()['id'] === $uid) {

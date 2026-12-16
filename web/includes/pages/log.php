@@ -198,7 +198,7 @@ $data = [
     'gymDefault' => (int)($u['default_gym_id'] ?? 0),
     'last' => (object)$last,
     'draft' => $editData ? null : $draft,
-    'edit' => $editData,
+    'edit' => $editData ? $editData + ['cont' => !empty($_GET['cont']) && strtotime((string)$ew['performed_at']) > time() - 86400] : $editData,
     'draftUrl' => url('log/draft'),
     'storeKey' => 'mfl_draft_' . $uid,
 ];
@@ -237,7 +237,7 @@ layout_header('Track workout', 'log');
   <input type="hidden" name="duration" id="f_dur" value="0">
   <?php if ($editData): ?><input type="hidden" name="edit_id" value="<?= (int)$editData['id'] ?>"><?php endif; ?>
 
-  <?php if (!$editData) { echo potion_strip($uid); } ?>
+  <?php if (!$editData && !game_off($u)) { echo potion_strip($uid); } ?>
   <div class="card startcard" id="startcard">
     <h2>When did you train?</h2>
     <button type="button" class="btn big wide" id="startnow">▶ Start workout now</button>
@@ -311,7 +311,7 @@ layout_header('Track workout', 'log');
       <div class="small muted" id="wphmsg" role="status"></div>
     </div>
 
-    <?php if (!$editData) { echo potion_strip($uid); } ?>
+    <?php if (!$editData && !game_off($u)) { echo potion_strip($uid); } ?>
     <div class="savebar">
       <?php if (est_on($u)): ?><div class="estbox"><b id="estpts">0</b> points <small class="muted">estimated</small></div><?php endif; ?>
       <button class="btn big" type="submit" id="savebtn"><?= $editData ? 'Save changes' : 'Finish workout' ?></button>

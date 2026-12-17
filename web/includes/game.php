@@ -47,6 +47,10 @@ function game_ensure(): void
         }
         set_setting('boss_log_ok1', '1');
     }
+    if (setting('boss_log_steps1') !== '1') {
+        try { db()->exec('ALTER TABLE boss_log ADD COLUMN steps INT UNSIGNED NOT NULL DEFAULT 0'); } catch (Throwable $e) { /* already there */ }
+        set_setting('boss_log_steps1', '1');
+    }
     if (setting('advent_ok1') !== '1') {
         db()->exec("CREATE TABLE IF NOT EXISTS advent_opens (
             user_id INT UNSIGNED NOT NULL, yr SMALLINT NOT NULL, day TINYINT NOT NULL, opened_at DATETIME NOT NULL,
@@ -447,10 +451,10 @@ function game_steps_rewards(int $uid, string $day): string
                 $tboss = $team ? game_boss_team((int)$team['id']) : null;
                 q('UPDATE game_wallet SET dmg_total = dmg_total + ? WHERE user_id = ?', [$dmg, $uid]);
                 if ($boss) {
-                    game_boss_hit($boss, $uid, $dmg, 'steps');
+                    game_boss_hit($boss, $uid, $dmg, 'steps', $new * $per);
                 }
                 if ($tboss) {
-                    game_boss_hit($tboss, $uid, $dmg, 'steps');
+                    game_boss_hit($tboss, $uid, $dmg, 'steps', $new * $per);
                 }
                 $msg = 'Your steps hit the boss for ' . number_format($dmg) . ' damage.';
             }
@@ -1503,7 +1507,7 @@ function game_boss_team(int $teamId): ?array
     return $ref + 86400 > time() ? null : game_boss_spawn($teamId);
 }
 
-function game_boss_hit(array $boss, int $uid, int $dmg, string $src = 'workout'): void
+function game_boss_hit(array $boss, int $uid, int $dmg, string $src = 'workout', int $steps = 0): void
 {
     $left = (int)val("SELECT hp FROM bosses WHERE id = ? AND status = 'active'", [$boss['id']]);
     if ($left <= 0) {
@@ -1511,7 +1515,7 @@ function game_boss_hit(array $boss, int $uid, int $dmg, string $src = 'workout')
     }
     $dmg = min($dmg, $left);   // the killing blow only counts up to the boss's remaining health
     if ($dmg > 0 && setting('boss_log_ok1') === '1') {
-        try { q('INSERT INTO boss_log (boss_id, user_id, damage, src, created_at) VALUES (?,?,?,?,?)', [$boss['id'], $uid, $dmg, $src, now()]); } catch (Throwable $e) { error_log('boss_log: ' . $e->getMessage()); }
+        try { q('INSERT INTO boss_log (boss_id, user_id, damage, src, steps, created_at) VALUES (?,?,?,?,?,?)', [$boss['id'], $uid, $dmg, $src, $steps, now()]); } catch (Throwable $e) { error_log('boss_log: ' . $e->getMessage()); }
     }
     q('INSERT INTO boss_hits (boss_id, user_id, damage, hits) VALUES (?,?,?,1)
        ON DUPLICATE KEY UPDATE damage = damage + VALUES(damage), hits = hits + 1', [$boss['id'], $uid, $dmg]);
@@ -1555,7 +1559,7 @@ function game_boss_log_card(int $bossId, ?int $meId = null, bool $inner = false)
         $sum = array_sum(array_map(fn($x) => (int)$x['damage'], $gp['rows']));
         if ($n === 1) {
             $r = $gp['rows'][0];
-            echo '<div class="gb-row hitrow' . $cls . '"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow">' . $name . ' <small class="muted">' . ($r['src'] === 'steps' ? 'steps' : 'workout') . '</small><br><small class="muted">' . e(rel_time((string)$r['created_at'])) . '</small></span><b>' . number_format($sum) . '</b></div>';
+            echo '<div class="gb-row hitrow' . $cls . '"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow">' . $name . ' <small class="muted">' . ($r['src'] === 'steps' ? ((int)($r['steps'] ?? 0) > 0 ? '+' . number_format((int)$r['steps']) . ' steps' : 'steps') : 'workout') . '</small><br><small class="muted">' . e(rel_time((string)$r['created_at'])) . '</small></span><b>' . number_format($sum) . '</b></div>';
             continue;
         }
         $w = count(array_filter($gp['rows'], fn($x) => $x['src'] !== 'steps'));
@@ -1563,7 +1567,7 @@ function game_boss_log_card(int $bossId, ?int $meId = null, bool $inner = false)
         $parts = array_filter([$w ? $w . ' workout' . ($w > 1 ? 's' : '') : '', $st ? $st . ' step update' . ($st > 1 ? 's' : '') : '']);
         echo '<details class="hitgrp' . $cls . '"><summary class="gb-row hitrow"><span class="chev">▸</span><span class="grow">' . $name . ' <small class="muted">' . $n . ' hits · ' . e(implode(', ', $parts)) . '</small><br><small class="muted">' . e(rel_time((string)$gp['rows'][0]['created_at'])) . '</small></span><b>' . number_format($sum) . '</b></summary>';
         foreach ($gp['rows'] as $r) {
-            echo '<div class="gb-row hitsub"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow"><small class="muted">' . e($label($r)) . ' · ' . e(rel_time((string)$r['created_at'])) . '</small></span><span>' . number_format((int)$r['damage']) . '</span></div>';
+            echo '<div class="gb-row hitsub"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow"><small class="muted">' . e($label($r)) . ((int)($r['steps'] ?? 0) > 0 ? ' +' . number_format((int)$r['steps']) . ' steps' : '') . ' · ' . e(rel_time((string)$r['created_at'])) . '</small></span><span>' . number_format((int)$r['damage']) . '</span></div>';
         }
         echo '</details>';
     }

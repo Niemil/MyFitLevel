@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.33','2026-12-17','Steps in boss hits, including older ones',['Boss hit groups now show total steps in the title. Older hits show an estimate marked with ~.'],'fix'],
     ['3.99.32','2026-12-17','Steps shown in boss hits',['Recent hits on a boss now show how many steps each step update was, like +3,452 steps. Older hits keep just the label.'],'improve'],
     ['3.99.31','2026-12-16','Classic mode and Continue workout',['New Classic mode in Settings, Game features: hides bosses, gear, potions, teams and your character, and mutes their notifications. Points, levels, achievements and the community stay. Nothing is deleted, and you pick up where you were when you turn the game back on.','Today page has a small link to switch, and a hint when Classic mode is on.','New Continue button on workouts from the last 24 hours: reopens the workout with the timer running from its start, so an accidental finish is not a problem.'],'new'],
     ['3.99.30','2026-12-16','Quieter workout cards',['Workout length is no longer shown next to the weight lifted. It is still saved as a stat.'],'improve'],

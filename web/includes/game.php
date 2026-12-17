@@ -1551,6 +1551,19 @@ function game_boss_log_card(int $bossId, ?int $meId = null, bool $inner = false)
         $groups[] = ['uid' => (int)$r['user_id'], 'rows' => [$r], 'oldest' => $r['created_at'], 'u' => $r];
     }
     $label = fn(array $r) => $r['src'] === 'steps' ? 'Steps' : 'Workout';
+    $per = max(1, (int)game_cfg('steps_per_point'));
+    $dpp = [];
+    // Steps for a hit: exact when stored, otherwise estimated from the damage with the player's current multiplier (marked with ~).
+    $stepsOf = function (array $r) use (&$dpp, $per): array {
+        if ($r['src'] !== 'steps') { return [0, false]; }
+        if ((int)($r['steps'] ?? 0) > 0) { return [(int)$r['steps'], false]; }
+        $uid = (int)$r['user_id'];
+        if (!isset($dpp[$uid])) {
+            $usr = row('SELECT * FROM users WHERE id = ?', [$uid]);
+            $dpp[$uid] = $usr ? max(1, (int)game_damage_for($usr, 100)['dmg'] / 100) : 1;
+        }
+        return [max($per, (int)(round((int)$r['damage'] / $dpp[$uid]) * $per)), true];
+    };
     foreach (array_slice($groups, 0, 25) as $gp) {
         $u = $gp['u'];
         $name = '<a href="' . e(url('u/' . $u['username'])) . '">' . e(display_name($u)) . '</a>';
@@ -1559,15 +1572,17 @@ function game_boss_log_card(int $bossId, ?int $meId = null, bool $inner = false)
         $sum = array_sum(array_map(fn($x) => (int)$x['damage'], $gp['rows']));
         if ($n === 1) {
             $r = $gp['rows'][0];
-            echo '<div class="gb-row hitrow' . $cls . '"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow">' . $name . ' <small class="muted">' . ($r['src'] === 'steps' ? ((int)($r['steps'] ?? 0) > 0 ? '+' . number_format((int)$r['steps']) . ' steps' : 'steps') : 'workout') . '</small><br><small class="muted">' . e(rel_time((string)$r['created_at'])) . '</small></span><b>' . number_format($sum) . '</b></div>';
+            echo '<div class="gb-row hitrow' . $cls . '"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow">' . $name . ' <small class="muted">' . ($r['src'] === 'steps' ? (function () use ($stepsOf, $r) { [$sv, $est] = $stepsOf($r); return '+' . ($est ? '~' : '') . number_format($sv) . ' steps'; })() : 'workout') . '</small><br><small class="muted">' . e(rel_time((string)$r['created_at'])) . '</small></span><b>' . number_format($sum) . '</b></div>';
             continue;
         }
         $w = count(array_filter($gp['rows'], fn($x) => $x['src'] !== 'steps'));
         $st = $n - $w;
-        $parts = array_filter([$w ? $w . ' workout' . ($w > 1 ? 's' : '') : '', $st ? $st . ' step update' . ($st > 1 ? 's' : '') : '']);
+        $stTot = 0; $stEst = false;
+        foreach ($gp['rows'] as $x) { [$sv, $est] = $stepsOf($x); $stTot += $sv; $stEst = $stEst || ($est && $sv > 0); }
+        $parts = array_filter([$w ? $w . ' workout' . ($w > 1 ? 's' : '') : '', $st ? $st . ' step update' . ($st > 1 ? 's' : '') . ($stTot > 0 ? ' · ' . ($stEst ? '~' : '') . number_format($stTot) . ' steps' : '') : '']);
         echo '<details class="hitgrp' . $cls . '"><summary class="gb-row hitrow"><span class="chev">▸</span><span class="grow">' . $name . ' <small class="muted">' . $n . ' hits · ' . e(implode(', ', $parts)) . '</small><br><small class="muted">' . e(rel_time((string)$gp['rows'][0]['created_at'])) . '</small></span><b>' . number_format($sum) . '</b></summary>';
         foreach ($gp['rows'] as $r) {
-            echo '<div class="gb-row hitsub"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow"><small class="muted">' . e($label($r)) . ((int)($r['steps'] ?? 0) > 0 ? ' +' . number_format((int)$r['steps']) . ' steps' : '') . ' · ' . e(rel_time((string)$r['created_at'])) . '</small></span><span>' . number_format((int)$r['damage']) . '</span></div>';
+            echo '<div class="gb-row hitsub"><span>' . ($r['src'] === 'steps' ? '👟' : '🏋️') . '</span><span class="grow"><small class="muted">' . e($label($r)) . ($r['src'] === 'steps' ? (function () use ($stepsOf, $r) { [$sv, $est] = $stepsOf($r); return ' +' . ($est ? '~' : '') . number_format($sv) . ' steps'; })() : '') . ' · ' . e(rel_time((string)$r['created_at'])) . '</small></span><span>' . number_format((int)$r['damage']) . '</span></div>';
         }
         echo '</details>';
     }

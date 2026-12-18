@@ -79,7 +79,7 @@ function layout_header(string $title, string $active = '', array $meta = []): vo
     if (isset($meta['path'])) {
         $canon = site_url((string)$meta['path']);
     }
-    $img = (string)($meta['image'] ?? site_url('assets/og-image.png'));
+    $img = (string)($meta['image'] ?? site_url('assets/og-image.png') . '?v=2');
     ?><!DOCTYPE html>
 <html lang="en" data-theme="dark" data-skin="<?= e(active_skin($u ?? null)) ?>">
 <head>

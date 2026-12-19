@@ -197,6 +197,8 @@ function exercise_seed(): array
         ['Bayesian Cable Curl', 'biceps', 'cable', 'weight', 0.75, 0, 0],
         ['Wrist Curl', 'biceps', 'dumbbell', 'weight', 1.20, 0, 0],
         ['Reverse Wrist Curl', 'biceps', 'dumbbell', 'weight', 1.20, 0, 0],
+        ['Barbell Wrist Curl', 'biceps', 'barbell', 'weight', 1.00, 0, 0],
+        ['Barbell Reverse Wrist Curl', 'biceps', 'barbell', 'weight', 1.00, 0, 0],
         ['Cable Hammer Curl', 'biceps', 'cable', 'weight', 0.75, 0, 0],
         ['Chin-Up Hold', 'biceps', 'bodyweight', 'duration', 2.50, 0, 0],
         ['JM Press', 'triceps', 'barbell', 'weight', 0.85, 0, 0],

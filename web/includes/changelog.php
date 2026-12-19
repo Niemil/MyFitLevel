@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Add a new entry at the TOP with every update: [version, 'YYYY-MM-DD HH:MM', 'Headline', ['point', ...], 'fix|new|improve']
  */
 return [
+    ['3.99.37','2026-12-19','Barbell wrist curls',['New exercises: Barbell Wrist Curl and Barbell Reverse Wrist Curl, both under Forearms.'],'new'],
     ['3.99.36','2026-12-19','Coach notices when you beat the target',['Once a ticked set matches or beats the coach target, the top text changes to Target beaten instead of repeating the old aim.'],'fix'],
     ['3.99.35','2026-12-19','Coach styles and live tips',['Pick a coach style on the Coach page: Build muscle, Get stronger or Maintain (hold your weights while cutting). Automatic follows your goal.','While you train, the coach now comments after each ticked set: what to aim for on the next one, based on your style and rep range.','Hide button on the coach in the logger mutes it on this device, and Show coach brings it back. You can still switch it off fully on the Coach page.'],'new'],
     ['3.99.34','2026-12-18','Fresh link preview image',['The picture shown when the site is shared on Facebook, Messenger and similar apps now uses the wolf. The address of the image changed so old cached previews are replaced.'],'fix'],

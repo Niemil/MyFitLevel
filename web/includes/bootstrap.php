@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-define('APP_VERSION', '3.99.34');
+define('APP_VERSION', '3.99.35');
 const SCHEMA_VERSION = 16;
 
 if (!defined('APP_ROOT')) {

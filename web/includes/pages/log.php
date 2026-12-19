@@ -187,6 +187,7 @@ $data = [
     'histUrl' => url('exhistory/'),
     'finMenu' => fin_menu($u),
     'coachUrl' => coach_on($u) ? url('coachsuggest/') : '',
+    'coachMode' => coach_on($u) ? coach_mode($u) : '',
     'steps' => (object)$steps,
     'prefill' => $u['prefill'],
     'counts' => (object)$counts,

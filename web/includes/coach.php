@@ -6,7 +6,7 @@ declare(strict_types=1);
 function coach_ensure(): void
 {
     static $done = false;
-    if ($done || setting('coach_ok2') === '1') { $done = true; return; }
+    if ($done || setting('coach_ok3') === '1') { $done = true; return; }
     $done = true;
     if (!row("SHOW COLUMNS FROM users LIKE 'coach_on'")) {
         q('ALTER TABLE users ADD COLUMN coach_on TINYINT(1) NOT NULL DEFAULT 0');
@@ -14,13 +14,28 @@ function coach_ensure(): void
     if (!row("SHOW COLUMNS FROM users LIKE 'goal_kg'")) {
         q('ALTER TABLE users ADD COLUMN goal_kg DECIMAL(5,1) NULL');
     }
-    set_setting('coach_ok2', '1');
+    if (!row("SHOW COLUMNS FROM users LIKE 'coach_mode'")) {
+        q('ALTER TABLE users ADD COLUMN coach_mode VARCHAR(10) NULL');
+    }
+    set_setting('coach_ok3', '1');
 }
 
 function coach_on(array $u): bool
 {
     coach_ensure();
     return (bool)val('SELECT coach_on FROM users WHERE id = ?', [(int)$u['id']]);
+}
+
+/** Coaching style: build (muscle), strength, maintain (hold what you have, e.g. while cutting). Own choice first, otherwise from the goal. */
+function coach_mode(array $u, bool $explicitOnly = false): string
+{
+    coach_ensure();
+    $m = (string)val('SELECT coach_mode FROM users WHERE id = ?', [(int)$u['id']]);
+    if (in_array($m, ['build', 'strength', 'maintain'], true)) { return $m; }
+    if ($explicitOnly) { return ''; }
+    return match ((string)(val('SELECT goal FROM users WHERE id = ?', [(int)$u['id']]) ?: 'muscle')) {
+        'strength' => 'strength', 'fatloss' => 'maintain', default => 'build',
+    };
 }
 
 /** Weight lifts trained in the last 6 weeks: best working set of the latest session, plus how many sessions. */
@@ -335,13 +350,15 @@ function coach_suggest(array $u, int $exId, float $step): ?array
     $f = $lb ? LB_PER_KG : 1.0;
     $step = $step > 0 ? $step : ($lb ? 5.0 : 2.5);
     $goal = (string)(val('SELECT goal FROM users WHERE id = ?', [$uid]) ?: 'muscle');
-    [$lo, $hi] = match ($goal) {
-        'strength' => [3, 6],
-        'endurance', 'fatloss', 'health' => [10, 15],
-        default => [6, 12],
-    };
-    if ($goal === 'muscle') {
-        $lo = 8;
+    $mode = coach_mode($u);
+    if (coach_mode($u, true) !== '') {
+        [$lo, $hi] = $mode === 'strength' ? [3, 6] : [8, 12];
+    } else {
+        [$lo, $hi] = match ($goal) {
+            'strength' => [3, 6],
+            'endurance', 'fatloss', 'health' => [10, 15],
+            default => [8, 12],
+        };
     }
     $wids = rows('SELECT s.workout_id, MAX(w.performed_at) at FROM workout_sets s JOIN workouts w ON w.id = s.workout_id
                   WHERE s.user_id = ? AND s.exercise_id = ? AND s.is_warmup = 0 GROUP BY s.workout_id ORDER BY at DESC LIMIT 6', [$uid, $exId]);
@@ -394,12 +411,14 @@ function coach_suggest(array $u, int $exId, float $step): ?array
         }
     } else {
         // Stuck? Same top weight and no better reps over the last three sessions.
-        $stuck = count($sessions) >= 3 && $sessions[0]['w'] == $sessions[1]['w'] && $sessions[1]['w'] == $sessions[2]['w']
+        $stuck = $mode !== 'maintain' && count($sessions) >= 3 && $sessions[0]['w'] == $sessions[1]['w'] && $sessions[1]['w'] == $sessions[2]['w']
             && $sessions[0]['r'] <= $sessions[2]['r'] && !$bw;
         if ($stuck) {
             $w = $round($w * 0.9);
             $r = $hi;
             $why = 'Stuck for a few sessions. Drop 10% and rebuild, it usually breaks the plateau.';
+        } elseif ($mode === 'maintain' && $r < $hi) {
+            $why = 'Hold it. Matching last time is a win while you keep your muscle.';
         } elseif ($r >= $hi) {
             if ($bw) {
                 $r += 2;
@@ -419,6 +438,6 @@ function coach_suggest(array $u, int $exId, float $step): ?array
     }
     $est = $bw ? 0.0 : $w * (1 + min($r, 12) / 30);
     $pr = $days <= 14 && empty($stuck) && $est > 0 && $est > $best * 1.001;
-    return ['ok' => true, 'w' => $bw ? '' : (string)$w, 'r' => $r, 'n' => max(1, min(6, $L['n'])), 'why' => $why, 'pr' => $pr,
+    return ['ok' => true, 'w' => $bw ? '' : (string)$w, 'r' => $r, 'n' => max(1, min(6, $L['n'])), 'why' => $why, 'pr' => $pr, 'lo' => $lo, 'hi' => $hi, 'mode' => $mode,
         'last' => ['w' => $L['w'], 'r' => $L['r'], 'days' => $days]];
 }

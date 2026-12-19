@@ -5,6 +5,13 @@ declare(strict_types=1);
 $u = require_login();
 $uid = (int)$u['id'];
 coach_ensure();
+if (is_post() && ($_POST['do'] ?? '') === 'prefs') {
+    csrf_check();
+    $m = (string)($_POST['mode'] ?? '');
+    q('UPDATE users SET coach_mode = ? WHERE id = ?', [in_array($m, ['build', 'strength', 'maintain'], true) ? $m : null, $uid]);
+    flash('Coach style saved.');
+    redirect('coach');
+}
 if (is_post()) {
     csrf_check();
     q('UPDATE users SET coach_on = ? WHERE id = ?', [empty($_POST['on']) ? 0 : 1, $uid]);
@@ -22,7 +29,19 @@ layout_header('Coach', 'today');
     <button class="btn <?= $on ? 'ghost' : '' ?>" type="submit"><?= $on ? 'Turn coach off' : 'Turn coach on' ?></button>
   </form>
 </div>
-<?php if ($on):
+<?php if ($on): $cm = coach_mode($u, true); ?>
+<div class="card">
+  <h3 style="margin-top:0">Coach style</h3>
+  <p class="muted small" style="margin-top:0">Pick what you are going for. It changes the rep ranges and what the coach says while you train. Cutting weight? Choose Maintain and it helps you hold on to your muscle.</p>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="prefs">
+    <?php foreach (['' => ['Automatic', 'Follows the goal in your settings'], 'build' => ['Build muscle', 'Add reps, then weight. Steady progress'], 'strength' => ['Get stronger', 'Heavier sets, fewer reps'], 'maintain' => ['Maintain', 'Hold your weights and reps, good for a cut']] as $k => [$l, $d]): ?>
+    <label class="radiorow" style="display:block;margin:.35rem 0"><input type="radio" name="mode" value="<?= e($k) ?>" <?= $cm === $k ? 'checked' : '' ?>> <b><?= e($l) ?></b> <small class="muted"><?= e($d) ?></small></label>
+    <?php endforeach; ?>
+    <button class="btn" type="submit" style="margin-top:.5rem">Save</button>
+  </form>
+  <p class="muted small" style="margin-bottom:0">In the logger, tap Hide on the coach to mute it for now. Show coach brings it back.</p>
+</div>
+<?php
     $unit = $u['unit'] ?? 'kg';
     $t = coach_targets($uid, $unit);
     $wk = [];

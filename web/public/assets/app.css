@@ -1651,3 +1651,8 @@ html.nbm-lock{overflow:hidden}
 .actcard{display:none}
 .pshow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 2px;text-decoration:none}
 .pshow .ach,.pshow .nb,.pshow>*{max-width:34px}
+
+.coachline .coachlive{flex:1 1 100%;color:var(--text);padding-top:4px;border-top:1px dashed var(--line)}
+.coachshow{margin:4px 12px;text-align:right}
+.coachshow .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;padding:4px 0}
+.coachline .cl-btns{flex:1 1 100%;display:flex;gap:8px;justify-content:center}

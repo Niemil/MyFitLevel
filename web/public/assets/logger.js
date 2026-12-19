@@ -263,7 +263,40 @@
 
   /* ---------- coach suggestion (only when the member switched the coach on) ---------- */
   var coachCache = {};
+  var liveMap = new Map();
+  function coachHidden() { try { return localStorage.getItem('mfl_coachhide') === '1'; } catch (e) { return false; } }
+  function setCoachHidden(v) { try { if (v) localStorage.setItem('mfl_coachhide', '1'); else localStorage.removeItem('mfl_coachhide'); } catch (e) {} render(); }
+  /* Short tip after each ticked working set, based on the coach style and rep range. */
+  function liveTipText(it, ex, j) {
+    var done = it.sets.filter(function (x) { return !x.wu && x.k; });
+    if (!done.length || !j) return '';
+    var s = done[done.length - 1], r = Math.round(num(s.r)), w = num(s.w), st = stepFor(ex), u = IS_LB ? ' lb' : ' kg';
+    var lo = j.lo || 8, hi = j.hi || 12, mode = j.mode || 'build';
+    if (!(r > 0)) return '';
+    var planned = j.n || 3, t;
+    if (r >= hi) {
+      t = mode === 'maintain' ? 'Strong set, plenty left. Same weight is fine, you are here to hold on to it.'
+        : 'Top of the range. Next set, try ' + show(w + st) + u + ', or repeat and keep it clean.';
+    } else if (r >= lo) {
+      t = mode === 'strength' ? 'Good set. Rest 2-3 min, then go for ' + Math.min(hi, r + 1) + ' again.'
+        : 'Good set. Same weight, aim for ' + Math.min(hi, r + 1) + ' next.';
+    } else {
+      t = mode === 'maintain' ? 'Reps dipped. Rest a bit longer, keep the weight and get ' + lo + '.'
+        : 'Below ' + lo + ' reps. Rest longer, or drop ' + show(st) + u + ' to land ' + lo + '-' + hi + '.';
+    }
+    if (done.length >= planned) t += ' That is your ' + planned + ' planned sets, add one only if you feel fresh.';
+    return t;
+  }
+  function liveUpdate(it) {
+    var h = liveMap.get(it);
+    if (!h) return;
+    var j = coachCache[h.key];
+    var t = liveTipText(it, h.ex, j && j.ok ? j : null);
+    h.el.textContent = t;
+    h.el.hidden = !t;
+  }
   function coachLine(it, ex) {
+    if (coachHidden()) return el('span', { hidden: 'hidden' });
     var box = el('div', { class: 'coachline', hidden: 'hidden' });
     var step = stepFor(ex);
     var key = ex.id + ':' + step;
@@ -281,7 +314,13 @@
         todo.forEach(function (x) { if (j.w !== '') x.w = String(j.w); x.r = String(j.r); });
         persist(); render();
       });
-      box.appendChild(use);
+      var hideB = el('button', { type: 'button', class: 'chip', text: 'Hide' });
+      hideB.addEventListener('click', function () { setCoachHidden(true); });
+      box.appendChild(el('div', { class: 'cl-btns' }, [use, hideB]));
+      var live = el('div', { class: 'small coachlive', hidden: 'hidden' });
+      box.appendChild(live);
+      liveMap.set(it, { el: live, ex: ex, key: key });
+      liveUpdate(it);
       box.hidden = false;
     }
     if (coachCache[key]) paint(coachCache[key]);
@@ -307,7 +346,7 @@
     } else { nb.disabled = true; }
 
     var tick = el('button', { type: 'button', class: 'tick', 'aria-label': 'Mark set done', 'aria-pressed': s.k ? 'true' : 'false', text: '✓' });
-    tick.addEventListener('click', function () { s.k = s.k ? 0 : 1; refresh(); buzz(); persist(); estimate(); if (s.k && !s.wu) setTimeout(function () { ssAdvance(it); }, 250); });
+    tick.addEventListener('click', function () { s.k = s.k ? 0 : 1; refresh(); buzz(); persist(); estimate(); liveUpdate(it); if (s.k && !s.wu) setTimeout(function () { ssAdvance(it); }, 250); });
 
     var rm = el('button', { type: 'button', class: 'xbtn', title: 'Remove set', 'aria-label': 'Remove set', text: '×' });
     rm.addEventListener('click', function () {
@@ -382,6 +421,11 @@
 
   function render() {
     wrap.innerHTML = '';
+    if (D.coachUrl && coachHidden() && items.length) {
+      var showC = el('button', { type: 'button', class: 'linkbtn small', text: 'Coach hidden · Show coach' });
+      showC.addEventListener('click', function () { setCoachHidden(false); });
+      wrap.appendChild(el('div', { class: 'coachshow' }, [showC]));
+    }
     var SS = ssInfo();
     items.forEach(function (it) {
       var ex = byId[it.id];

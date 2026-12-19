@@ -291,6 +291,28 @@
     var h = liveMap.get(it);
     if (!h) return;
     var j = coachCache[h.key];
+    /* Target beaten this session: drop the old target so it does not nag. */
+    var beaten = false;
+    if (j && j.ok) {
+      var tw = j.w === '' ? 0 : num(j.w), tr = j.r;
+      it.sets.forEach(function (x) {
+        if (x.wu || !x.k) return;
+        var w = num(x.w), r = Math.round(num(x.r));
+        if (r <= 0) return;
+        if (tw > 0 ? (w * (1 + Math.min(r, 12) / 30) >= tw * (1 + Math.min(tr, 12) / 30) - 0.001) : r >= tr) beaten = true;
+      });
+    }
+    if (beaten) {
+      h.main.textContent = '';
+      h.main.appendChild(el('b', { text: 'Coach: ' }));
+      h.main.appendChild(document.createTextNode('target beaten'));
+      h.why.textContent = 'You passed today\'s aim. Anything more is a bonus.';
+      h.use.hidden = true;
+    } else {
+      h.main.innerHTML = h.mainHtml;
+      h.why.textContent = h.whyText;
+      h.use.hidden = false;
+    }
     var t = liveTipText(it, h.ex, j && j.ok ? j : null);
     h.el.textContent = t;
     h.el.hidden = !t;
@@ -305,8 +327,10 @@
       box.innerHTML = '';
       var u = IS_LB ? ' lb' : ' kg';
       var txt = (j.w !== '' ? show(j.w) + u + ' × ' : '') + j.r + (j.n > 1 ? ' · ' + j.n + ' sets' : '');
-      box.appendChild(el('div', { class: 'cl-main' }, [el('b', { text: 'Coach: ' }), document.createTextNode(txt + (j.pr ? '  (would be a new best)' : ''))]));
-      box.appendChild(el('div', { class: 'small muted', text: j.why }));
+      var mainEl = el('div', { class: 'cl-main' }, [el('b', { text: 'Coach: ' }), document.createTextNode(txt + (j.pr ? '  (would be a new best)' : ''))]);
+      var whyEl = el('div', { class: 'small muted', text: j.why });
+      box.appendChild(mainEl);
+      box.appendChild(whyEl);
       var use = el('button', { type: 'button', class: 'chip', text: 'Use' });
       use.addEventListener('click', function () {
         var todo = it.sets.filter(function (x) { return !x.wu && !x.k; });
@@ -319,7 +343,7 @@
       box.appendChild(el('div', { class: 'cl-btns' }, [use, hideB]));
       var live = el('div', { class: 'small coachlive', hidden: 'hidden' });
       box.appendChild(live);
-      liveMap.set(it, { el: live, ex: ex, key: key });
+      liveMap.set(it, { el: live, ex: ex, key: key, main: mainEl, why: whyEl, use: use, mainHtml: mainEl.innerHTML, whyText: j.why });
       liveUpdate(it);
       box.hidden = false;
     }
